@@ -15,7 +15,7 @@
     "compare": "node scripts/compare-answers.mjs",
     "test:logic": "node scripts/test-logic.mjs",
     "test:compare": "node scripts/test-compare.mjs",
-    "test": "npm run validate && npm run test:logic && npm run test:compare"
+    "test": "npm run validate && npm run test:logic && npm run test:compare && node scripts/test-cram.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

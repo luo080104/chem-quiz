@@ -1,21 +1,21 @@
 {
   "bankFile": "public/questions/chem-bank.json",
   "bankId": "chem-250",
-  "version": 2,
-  "generatedAt": "2026-10-26T14:35:24.950Z",
+  "version": 4,
+  "generatedAt": "2026-12-11T02:07:51.873Z",
   "counts": {
-    "total": 250,
-    "approved": 250,
+    "total": 500,
+    "approved": 500,
     "pending": 0,
     "pendingImage": 0,
     "contested": 0,
-    "translated": 250,
+    "translated": 500,
     "glossaryTerms": 641,
     "phoneCompared": 198,
     "phoneDisagreements": 5
   },
   "byStatus": {
-    "approved": 250
+    "approved": 500
   },
   "errors": [],
   "warnings": [
@@ -31,6 +31,8 @@
     "含图片选项(待补图): CHEM-1B-008-B",
     "含图片选项(待补图): CHEM-1B-008-C",
     "含图片选项(待补图): CHEM-1B-008-D",
-    "含图片选项(待补图): CHEM-1B-008-E"
+    "含图片选项(待补图): CHEM-1B-008-E",
+    "疑似重复题干: CHEM-3B-013 与 CHEM-2-030",
+    "疑似重复题干: CHEM-4-010 与 CHEM-4-009"
   ]
 }

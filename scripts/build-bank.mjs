@@ -207,7 +207,7 @@ const meta = {
     ).length,
   },
   topics,
-  disclaimer:
+  disclaimer: config.disclaimer ||
     "候选答案与翻译由本次AI独立给出，尚未与手机DeepSeek答案对照，也未经课程/教材审定。不得视为学校官方标准答案。",
 };
 

@@ -167,6 +167,7 @@ function renderPracticeList(
   let submitted = false;
   let correct: boolean | null = null;
   let leaving = false;
+  let nextTimer: number | undefined;
 
   const optionList = el("div", { class: "options" });
   const resultBox = el("div", { class: "result hidden" });
@@ -249,7 +250,7 @@ function renderPracticeList(
     updateSubmit();
     // 答对自动下一题；答错/待核停在本页显示解析。
     if (correct === true && idx < total - 1) {
-      setTimeout(() => {
+      nextTimer = window.setTimeout(() => {
         if (leaving || !resultBox.isConnected) return;
         step(1);
       }, 900);
@@ -299,6 +300,7 @@ function renderPracticeList(
         {
           class: "nav-btn ghost",
           onClick: () => {
+            window.clearTimeout(nextTimer);
             leaving = false;
             submitted = false;
             correct = null;

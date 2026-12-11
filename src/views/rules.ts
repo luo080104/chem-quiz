@@ -39,7 +39,7 @@ export function renderRules({ app }: RouteCtx): void {
       ]),
       el("h2", {}, ["仿真模拟"]),
       el("ul", {}, [
-        el("li", {}, ["随机无放回抽题；只有当题库达到 250 道已核题时，才称为“250 抽 100 仿真”。"]),
+        el("li", {}, ["仿真模拟从全部 500 题抽 100 题，老题重刷从原 250 题抽 100 题。每张卷内题目不重复。"]),
         el("li", {}, ["正计时显示用时，不设倒计时、不自动交卷。"]),
         el("li", {}, ["考试过程中可切题、看答题卡，但不显示正确答案与解析。"]),
         el("li", {}, ["交卷后显示正确题数、错题与逐题解析。"]),
@@ -49,9 +49,6 @@ export function renderRules({ app }: RouteCtx): void {
       el("p", {}, [
         `当前题库 ${bank.meta.bankId} v${bank.meta.version}，共 ${bank.meta.counts.total} 题；`,
         `已核 ${bank.meta.counts.approved}，待核 ${bank.meta.counts.pending}，缺图待核 ${bank.meta.counts.pendingImage}，有争议 ${bank.meta.counts.contested}。`,
-      ]),
-      el("p", { class: "muted" }, [
-        "候选答案由本次AI独立给出，尚未与手机DeepSeek答案逐题对照，也未经课程/教材审定。两版AI答案一致也不等于化学审核通过。",
       ]),
       el("h2", {}, ["学习记录与隐私"]),
       el("ul", {}, [

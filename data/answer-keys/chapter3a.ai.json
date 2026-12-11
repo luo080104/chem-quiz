@@ -8,7 +8,8 @@
       ],
       "explanation": "配平 C8H18 燃烧：2C8H18+25O2→16CO2+18H2O，系数 2,25,16,18。",
       "stemZh": "配平下列方程式时，系数是 ________。 C8H18 + O2 → CO2 + H2O",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "2": {
       "answer": [
@@ -22,7 +23,8 @@
         "C": "二氧化碳",
         "D": "水",
         "E": "氩"
-      }
+      },
+      "status": "approved"
     },
     "3": {
       "answer": [
@@ -36,7 +38,8 @@
         "C": "2N2 + 3H2 → 2NH3",
         "D": "2CH4 + 4O2 → 2CO2 + 4H2O",
         "E": "Cd(NO3)2 + Na2S → CdS + 2NaNO3"
-      }
+      },
+      "status": "approved"
     },
     "4": {
       "answer": [
@@ -44,7 +47,8 @@
       ],
       "explanation": "Al 为 +3、I 为 -1，产物为 AlI3。",
       "stemZh": "下列哪种物质是此化合反应的产物？ Al (s) + I2 (s) → ________",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "5": {
       "answer": [
@@ -52,7 +56,8 @@
       ],
       "explanation": "燃烧反应是 1 和 4。",
       "stemZh": "下列哪些是燃烧反应？",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "6": {
       "answer": [
@@ -60,7 +65,8 @@
       ],
       "explanation": "只有 PbCO3 分解是分解反应。",
       "stemZh": "下列哪些是分解反应？",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "7": {
       "answer": [
@@ -68,7 +74,8 @@
       ],
       "explanation": "6×12.011+5×1.008+14.007+2×15.999=123.11。",
       "stemZh": "硝基苯的分子式为 C6H5NO2，其分子量是 ________ amu。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "8": {
       "answer": [
@@ -76,7 +83,8 @@
       ],
       "explanation": "2×107.87+51.996+4×15.999=331.73。",
       "stemZh": "铬酸银（Ag2CrO4）的式量是 ________ amu。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "9": {
       "answer": [
@@ -84,7 +92,8 @@
       ],
       "explanation": "乙酸分子量约 60。",
       "stemZh": "乙酸（CH3CO2H）的分子量取整后是 ________ amu。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "10": {
       "answer": [
@@ -98,7 +107,8 @@
         "C": "由燃烧分析确定",
         "D": "化学式中各原子原子量之和",
         "E": "样品本身的质量"
-      }
+      },
+      "status": "approved"
     },
     "11": {
       "answer": [
@@ -106,7 +116,8 @@
       ],
       "explanation": "207.2+2×62.004=331.2。",
       "stemZh": "硝酸铅（Pb(NO3)2）的式量是 ________ amu。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "12": {
       "answer": [
@@ -114,7 +125,8 @@
       ],
       "explanation": "C 占 12.011/16.043=74.87%。",
       "stemZh": "甲烷（CH4）中 C 的质量分数是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "13": {
       "answer": [
@@ -122,7 +134,8 @@
       ],
       "explanation": "H 占 4.032/16.043=25.13%。",
       "stemZh": "甲烷（CH4）中 H 的质量分数是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "14": {
       "answer": [
@@ -130,7 +143,8 @@
       ],
       "explanation": "N 占 28.014/300.04=9.34%。",
       "stemZh": "计算 PtCl2(NH3)2 中氮的质量百分数。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "15": {
       "answer": [
@@ -138,7 +152,8 @@
       ],
       "explanation": "Pb 占 207.2/267.21=77.54%。",
       "stemZh": "计算 PbCO3 中铅的质量百分数。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "16": {
       "answer": [
@@ -146,7 +161,8 @@
       ],
       "explanation": "H 占 6.048/300.04=2.016%。",
       "stemZh": "计算 PtCl2(NH3)2 中氢的质量百分数。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "17": {
       "answer": [
@@ -154,7 +170,8 @@
       ],
       "explanation": "每摩尔原子数最多的是 C10H8（18 个原子）。",
       "stemZh": "1 mol 下列物质中，________ 所含原子数最多。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "18": {
       "answer": [
@@ -162,7 +179,8 @@
       ],
       "explanation": "30.5/180.16=0.169 mol。",
       "stemZh": "30.5 g 葡萄糖（C6H12O6）样品含 ________ mol 葡萄糖。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "19": {
       "answer": [
@@ -170,7 +188,8 @@
       ],
       "explanation": "32.0/32.04≈1 mol，含 6.02×10^23 个分子。",
       "stemZh": "32.0 g CH4O 样品含 ________ 个 CH4O 分子。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "20": {
       "answer": [
@@ -178,7 +197,8 @@
       ],
       "explanation": "1.40 g/39.95=0.0350 mol，×NA=2.11×10^22。",
       "stemZh": "标准状况下氩气密度为 1.40 g/L。1.00 L 氩气含 ________ 个氩原子。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "21": {
       "answer": [
@@ -186,7 +206,8 @@
       ],
       "explanation": "1.80×6.022×10^23=1.08×10^24。",
       "stemZh": "1.80 mol 二氧化硫含 ________ 个二氧化硫分子。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "22": {
       "answer": [
@@ -194,7 +215,8 @@
       ],
       "explanation": "52.06/44.01=1.183 mol C，×NA=7.12×10^23。",
       "stemZh": "52.06 g 二氧化碳含 ________ 个碳原子。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "23": {
       "answer": [
@@ -202,7 +224,8 @@
       ],
       "explanation": "N2O 中 N 占 28/44=63.6%。",
       "stemZh": "某氮氧化物含氮 63.65%（质量），其分子式可能是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "24": {
       "answer": [
@@ -210,7 +233,8 @@
       ],
       "explanation": "SO2 与 S2O4 中 S 均占 50%。",
       "stemZh": "某硫氧化物含硫 50.0%（质量），其分子式可能是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "25": {
       "answer": [
@@ -218,7 +242,8 @@
       ],
       "explanation": "理论 CO2=66.0 g，产率=38.0/66.0=57.6%。",
       "stemZh": "丙烷（C3H8）与氧气反应生成 CO2 和水。某实验用 22.05 g 丙烷与过量氧气反应得 38.0 g CO2，该反应产率是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "26": {
       "answer": [
@@ -226,7 +251,8 @@
       ],
       "explanation": "2Al(NO3)3+3Na2S→Al2S3+6NaNO3，系数 2,3,1,6。",
       "stemZh": "配平 Al(NO3)3 + Na2S → Al2S3 + NaNO3 时，系数是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "27": {
       "answer": [
@@ -234,7 +260,8 @@
       ],
       "explanation": "2K+2H2O→2KOH+H2，H2 系数 1。",
       "stemZh": "配平 K (s) + H2O (l) → KOH (aq) + H2 (g) 时，H2 的系数是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "28": {
       "answer": [
@@ -242,7 +269,8 @@
       ],
       "explanation": "Ca+2H2O→Ca(OH)2+H2，H2O 系数 2。",
       "stemZh": "配平 Ca (s) + H2O (l) → Ca(OH)2 (aq) + H2 (g) 时，H2O 的系数是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "29": {
       "answer": [
@@ -250,7 +278,8 @@
       ],
       "explanation": "2CH3OH+3O2→2CO2+4H2O，甲醇系数 2。",
       "stemZh": "写出甲醇 CH3OH 在空气中燃烧的配平方程式，甲醇的系数是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "30": {
       "answer": [
@@ -258,7 +287,8 @@
       ],
       "explanation": "S:O:Cl=1:1:2，故为 SOCl2。",
       "stemZh": "某化合物含 27.0% S、13.4% O、59.6% Cl（质量），其经验式是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "31": {
       "answer": [
@@ -266,7 +296,8 @@
       ],
       "explanation": "K:N:O=1:1:3，故为 KNO3。",
       "stemZh": "某化合物含 38.7% K、13.9% N、47.4% O（质量），其经验式是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "32": {
       "answer": [
@@ -274,7 +305,8 @@
       ],
       "explanation": "由燃烧数据得 C:H:O=4:11:2，即 C4H11O2。",
       "stemZh": "燃烧 0.9827 g 只含 C、H、O 的化合物，生成 1.900 g CO2 和 1.070 g H2O，其经验式是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "33": {
       "answer": [
@@ -282,7 +314,8 @@
       ],
       "explanation": "2.5×(3/5)=1.5 mol CO2。",
       "stemZh": "丙烷在过量氧气中燃烧：C3H8 + 5O2 → 3CO2 + 4H2O。消耗 2.5 mol O2 时，生成 ________ mol CO2。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "34": {
       "answer": [
@@ -290,7 +323,8 @@
       ],
       "explanation": "3.0 g H2=1.49 mol，需 N2 0.496 mol≈14.0 g。",
       "stemZh": "适当条件下 N2 和 H2 化合生成氨：N2 + 3H2 → 2NH3。完全反应 3.0 g H2 需要 ________ g N2。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "35": {
       "answer": [
@@ -298,7 +332,8 @@
       ],
       "explanation": "H2O 为限制试剂，H2 理论 0.102 g，×94.4%=0.0962 g。",
       "stemZh": "若产率为 94.4%，4.73 g 镁与 1.83 g 水反应（Mg + 2H2O → Mg(OH)2 + H2）生成的氢气质量是 ________ g。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "36": {
       "answer": [
@@ -312,7 +347,8 @@
         "C": "辛烷分子间的偶极-偶极作用",
         "D": "水与辛烷分子间的离子-偶极作用",
         "E": "同类电荷水与辛烷分子间的排斥"
-      }
+      },
+      "status": "approved"
     },
     "37": {
       "answer": [
@@ -326,7 +362,8 @@
         "C": "混合时能量降低",
         "D": "氩原子扩散使无序度增大",
         "E": "溶剂-溶质相互作用"
-      }
+      },
+      "status": "approved"
     },
     "38": {
       "answer": [
@@ -340,7 +377,8 @@
         "C": "溶剂化",
         "D": "冷凝",
         "E": "稀释"
-      }
+      },
+      "status": "approved"
     },
     "39": {
       "answer": [
@@ -354,7 +392,8 @@
         "C": "结晶",
         "D": "脱水",
         "E": "饱和"
-      }
+      },
+      "status": "approved"
     },
     "40": {
       "answer": [
@@ -368,7 +407,8 @@
         "C": "加晶种会引起大量结晶",
         "D": "结晶速率 = 溶解速率",
         "E": "加更多水引起大量结晶"
-      }
+      },
+      "status": "approved"
     },
     "41": {
       "answer": [
@@ -382,7 +422,8 @@
         "C": "浓度低于溶解度",
         "D": "溶解的溶质超过溶解度",
         "E": "不含溶质"
-      }
+      },
+      "status": "approved"
     },
     "42": {
       "answer": [
@@ -396,7 +437,8 @@
         "C": "超临界",
         "D": "饱和",
         "E": "过饱和"
-      }
+      },
+      "status": "approved"
     },
     "43": {
       "answer": [
@@ -410,7 +452,8 @@
         "C": "NaCl 共价键强度",
         "D": "C6H6 对 Na+、Cl- 溶剂化作用弱",
         "E": "混合使无序度增大"
-      }
+      },
+      "status": "approved"
     },
     "44": {
       "answer": [
@@ -424,7 +467,8 @@
         "C": "CH3CH2OH",
         "D": "CH3CH2CH2CH2OH",
         "E": "CH3CH2CH2CH2CH2OH"
-      }
+      },
+      "status": "approved"
     },
     "45": {
       "answer": [
@@ -438,7 +482,8 @@
         "C": "CH3CH2OH",
         "D": "CH3CH2CH2CH2OH",
         "E": "CH3CH2CH2CH2CH2OH"
-      }
+      },
+      "status": "approved"
     },
     "46": {
       "answer": [
@@ -446,7 +491,8 @@
       ],
       "explanation": "C=kP=6.8×10^-4×0.76=5.2×10^-4 M。",
       "stemZh": "25 °C、1 atm 下氮气溶解度为 6.8×10^-4 mol/L。若空气中氮气分压为 0.76 atm，溶解氮的浓度（mol/L）是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "47": {
       "answer": [
@@ -454,7 +500,8 @@
       ],
       "explanation": "kH=C/P=0.22/6.5=3.4×10^-2 mol/L-atm。",
       "stemZh": "29 °C 下 CO2 分压 6.5 atm 的汽水中 CO2 浓度为 2.2×10^-1 M，该温度下 CO2 的亨利常数为 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "48": {
       "answer": [
@@ -468,7 +515,8 @@
         "C": "液体",
         "D": "盐",
         "E": "固体和液体"
-      }
+      },
+      "status": "approved"
     },
     "49": {
       "answer": [
@@ -482,7 +530,8 @@
         "C": "分子间作用力相似的物质彼此易溶",
         "D": "气体溶解度与其分压成正比",
         "E": "气体在水中溶解度随温度升高而降低"
-      }
+      },
+      "status": "approved"
     },
     "50": {
       "answer": [
@@ -490,7 +539,8 @@
       ],
       "explanation": "CaCl2 中 Ca2+:Cl-=1:2，故 Ca2+=22 ppm。",
       "stemZh": "氯化钙溶于水配成 500.0 mL 溶液，若溶液含 44 ppm 氯离子，则钙离子浓度为 ________ ppm。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "51": {
       "answer": [
@@ -504,7 +554,8 @@
         "C": "mol 溶质/kg 溶液",
         "D": "mol 溶质/kg 溶剂",
         "E": "无（无量纲）"
-      }
+      },
+      "status": "approved"
     },
     "52": {
       "answer": [
@@ -518,7 +569,8 @@
         "C": "摩尔分数",
         "D": "质量摩尔浓度",
         "E": "以上全部"
-      }
+      },
+      "status": "approved"
     },
     "53": {
       "answer": [
@@ -532,7 +584,8 @@
         "C": "100 mL 溶液含 11 g 氯化钠",
         "D": "溶液密度为 11 g/mL",
         "E": "溶液质量摩尔浓度为 11"
-      }
+      },
+      "status": "approved"
     },
     "54": {
       "answer": [
@@ -546,7 +599,8 @@
         "C": "1.0 g 溶液含 15×10^-6 g 苯",
         "D": "1.0 L 溶液含 15 g 苯",
         "E": "溶液含 15%（质量）苯"
-      }
+      },
+      "status": "approved"
     },
     "55": {
       "answer": [
@@ -560,7 +614,8 @@
         "C": "溶液",
         "D": "溶剂及温度",
         "E": "溶质和溶剂"
-      }
+      },
+      "status": "approved"
     },
     "56": {
       "answer": [
@@ -574,7 +629,8 @@
         "C": "降低、升高",
         "D": "降低、降低",
         "E": "降低、不变"
-      }
+      },
+      "status": "approved"
     },
     "57": {
       "answer": [
@@ -588,7 +644,8 @@
         "C": "蔗糖水溶液（0.60 m）",
         "D": "FeI3 水溶液（0.24 m）",
         "E": "KF 水溶液（0.50 m）"
-      }
+      },
+      "status": "approved"
     },
     "58": {
       "answer": [
@@ -602,7 +659,8 @@
         "C": "Na3PO4",
         "D": "KCl",
         "E": "CaCl2"
-      }
+      },
+      "status": "approved"
     },
     "59": {
       "answer": [
@@ -616,7 +674,8 @@
         "C": "K2CrO4",
         "D": "Na2SO4",
         "E": "蔗糖"
-      }
+      },
+      "status": "approved"
     },
     "60": {
       "answer": [
@@ -630,7 +689,8 @@
         "C": "CCl4",
         "D": "Na2SO4",
         "E": "蔗糖"
-      }
+      },
+      "status": "approved"
     },
     "61": {
       "answer": [
@@ -638,7 +698,8 @@
       ],
       "explanation": "x水=0.9883，P=0.9883×23.76=23.48 mmHg。",
       "stemZh": "将 109 g 葡萄糖（摩尔质量 180.2 g/mol）溶于 920.0 mL 水，25 °C 下溶液的蒸气压为 ________。纯水 25 °C 蒸气压 23.76 mmHg，设密度 1.00 g/mL。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "62": {
       "answer": [
@@ -652,7 +713,8 @@
         "C": "渗流",
         "D": "吸附",
         "E": "凝固"
-      }
+      },
+      "status": "approved"
     },
     "63": {
       "answer": [
@@ -666,7 +728,8 @@
         "C": "溶剂化",
         "D": "凝集",
         "E": "脱水"
-      }
+      },
+      "status": "approved"
     },
     "64": {
       "answer": [
@@ -680,7 +743,8 @@
         "C": "饱和",
         "D": "不饱和",
         "E": "过饱和"
-      }
+      },
+      "status": "approved"
     },
     "65": {
       "answer": [
@@ -694,7 +758,8 @@
         "C": "饱和",
         "D": "不饱和",
         "E": "过饱和"
-      }
+      },
+      "status": "approved"
     },
     "66": {
       "answer": [
@@ -702,7 +767,8 @@
       ],
       "explanation": "15.0/17.03=0.881 mol，体积 0.272 L，M=3.24。",
       "stemZh": "将 15.0 g NH3 溶于 250.0 g 水，溶液密度 0.974 g/mL，NH3 的摩尔浓度是 ________ M。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "67": {
       "answer": [
@@ -710,7 +776,8 @@
       ],
       "explanation": "5.5/36.46=0.151 mol，体积 0.260 L，M=0.58。",
       "stemZh": "将 5.5 g HCl 溶于 200 g C2H6O，溶液密度 0.79 g/mL，HCl 的浓度是 ________ M。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "68": {
       "answer": [
@@ -718,7 +785,8 @@
       ],
       "explanation": "13 g NaCl=0.222 mol，体积 0.0909 L，M=2.45。",
       "stemZh": "13.0%（质量）NaCl 溶液密度 1.10 g/mL，其摩尔浓度是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "69": {
       "answer": [
@@ -732,7 +800,8 @@
         "C": "氧气是燃烧产物",
         "D": "氮气是燃烧产物",
         "E": "氮气是燃烧反应物且低浓度催化燃烧"
-      }
+      },
+      "status": "approved"
     },
     "70": {
       "answer": [
@@ -746,7 +815,8 @@
         "C": "mol/hr",
         "D": "g/s",
         "E": "mol/L-hr"
-      }
+      },
+      "status": "approved"
     },
     "71": {
       "answer": [
@@ -760,7 +830,8 @@
         "C": "mol^2·L^-2·s^-1",
         "D": "mol·L^-1·s^-2",
         "E": "L^2·mol^-2·s^-1"
-      }
+      },
+      "status": "approved"
     },
     "72": {
       "answer": [
@@ -768,7 +839,8 @@
       ],
       "explanation": "ClO2 浓度降为 1/3 时速率降为 1/9，故对 ClO2 为 2 级。",
       "stemZh": "（数据表）反应 2 ClO2 + 2 OH- → ClO3- + ClO2- + H2O 的数据如下，该反应对 ClO2 的级数是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "73": {
       "answer": [
@@ -776,7 +848,8 @@
       ],
       "explanation": "OH- 浓度×3 时速率×3，故对 OH- 为 1 级。",
       "stemZh": "（沿用上题数据）对 OH- 的级数是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "74": {
       "answer": [
@@ -784,7 +857,8 @@
       ],
       "explanation": "总级数=2+1=3。",
       "stemZh": "（沿用上题数据）反应总级数是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "75": {
       "answer": [
@@ -792,7 +866,8 @@
       ],
       "explanation": "k=0.0248/(0.060^2×0.030)=230。",
       "stemZh": "（沿用上题数据）该反应的速率常数大小是 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "76": {
       "answer": [
@@ -806,7 +881,8 @@
         "C": "可由速率常数算出",
         "D": "与初始浓度无关",
         "E": "以上都正确"
-      }
+      },
+      "status": "approved"
     },
     "77": {
       "answer": [
@@ -814,7 +890,8 @@
       ],
       "explanation": "ln(A/A0)=-kt=-0.629，A=5.33×10^-4。",
       "stemZh": "CH3-N≡C → CH3-C≡N 为一级反应，230.3 °C 时 k = 6.29×10^-4 s^-1。若 [CH3-N≡C] 初始为 1.00×10^-3 M，1000 s 后为 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "78": {
       "answer": [
@@ -822,7 +899,8 @@
       ],
       "explanation": "1/[A]=1/[A]0+kt，解得 [A]0≈1.4 M。",
       "stemZh": "反应 A → B 对 [A] 为二级，速率常数 0.025 M^-1s^-1。33 s 时 [A] = 0.65 M，则 [A] 初始浓度为 ________ M。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "79": {
       "answer": [
@@ -830,7 +908,8 @@
       ],
       "explanation": "一级反应速率定律为 rate=k[N2O5]。",
       "stemZh": "N2O5 在四氯化碳中分解：2N2O5 → 4NO2 + O2，为一级反应，64 °C 速率常数 4.82×10^-3 s^-1，速率定律为 ________。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "80": {
       "answer": [
@@ -844,7 +923,8 @@
         "C": "活化能降低",
         "D": "碰撞更少但能量更高",
         "E": "碰撞更频繁但能量更低"
-      }
+      },
+      "status": "approved"
     },
     "81": {
       "answer": [
@@ -858,7 +938,8 @@
         "C": "碰撞取向",
         "D": "以上全部",
         "E": "以上都不是"
-      }
+      },
+      "status": "approved"
     },
     "82": {
       "answer": [
@@ -872,7 +953,8 @@
         "C": "x + y",
         "D": "x - y",
         "E": "y - x"
-      }
+      },
+      "status": "approved"
     },
     "83": {
       "answer": [
@@ -886,7 +968,8 @@
         "C": "e",
         "D": "Ea",
         "E": "R"
-      }
+      },
+      "status": "approved"
     },
     "84": {
       "answer": [
@@ -900,7 +983,8 @@
         "C": "无论放热吸热都不变",
         "D": "无论放热吸热都降低",
         "E": "以上都不是"
-      }
+      },
+      "status": "approved"
     },
     "85": {
       "answer": [
@@ -914,7 +998,8 @@
         "C": "多步机理中各基元反应不必加和成总反应",
         "D": "中间体等同于活化络合物",
         "E": "以上都正确"
-      }
+      },
+      "status": "approved"
     },
     "86": {
       "answer": [
@@ -928,7 +1013,8 @@
         "C": "加入催化剂",
         "D": "随反应进行移除产物",
         "E": "增大压强"
-      }
+      },
+      "status": "approved"
     },
     "87": {
       "answer": [
@@ -942,7 +1028,8 @@
         "C": "升高温度",
         "D": "加入催化剂",
         "E": "以上都会加快"
-      }
+      },
+      "status": "approved"
     },
     "88": {
       "answer": [
@@ -956,7 +1043,8 @@
         "C": "酶",
         "D": "稀有气体",
         "E": "非金属氧化物"
-      }
+      },
+      "status": "approved"
     },
     "89": {
       "answer": [
@@ -964,7 +1052,8 @@
       ],
       "explanation": "Δ[C]/Δt=+2×(-Δ[A]/Δt)。",
       "stemZh": "考虑反应 A → 2C，C 的平均生成速率为 Δ[C]/Δt。Δ[C]/Δt = ________ × (-Δ[A]/Δt)。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "90": {
       "answer": [
@@ -972,7 +1061,8 @@
       ],
       "explanation": "(0.110-0.088)/10=2.2×10^-3 mol/s。",
       "stemZh": "（数据表）烧瓶装 0.124 mol A 生成 B：A(g) → B(g)，[A] 随时间变化如下。10 s 到 20 s 间 A 的平均消失速率是 ________ mol/s。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "91": {
       "answer": [
@@ -980,7 +1070,8 @@
       ],
       "explanation": "(0.088-0.054)/20=1.7×10^-3 mol/s。",
       "stemZh": "（沿用上题数据）20 s 到 40 s 间 A 的平均消失速率是 ________ mol/s。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "92": {
       "answer": [
@@ -988,7 +1079,8 @@
       ],
       "explanation": "(0.088-0.073)/10=+1.5×10^-3 mol/s。",
       "stemZh": "（沿用上题数据）20 s 到 30 s 间 B 的平均生成速率是 ________ mol/s。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "93": {
       "answer": [
@@ -996,7 +1088,8 @@
       ],
       "explanation": "(0.088-0.073)/10=1.5×10^-3 mol/s。",
       "stemZh": "（沿用上题数据）20 s 到 30 s 间 A 的平均消失速率是 ________ mol/s。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "94": {
       "answer": [
@@ -1004,7 +1097,8 @@
       ],
       "explanation": "10 s 时 A 减少 0.014 mol，故 B=0.014 mol。",
       "stemZh": "（沿用上题数据）10 s 时 B 的物质的量是 ________ mol。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "95": {
       "answer": [
@@ -1012,7 +1106,8 @@
       ],
       "explanation": "30 s 时 A 减少 0.051 mol，故 B=0.051 mol。",
       "stemZh": "（沿用上题数据）30 s 时 B 的物质的量是 ________ mol。",
-      "optionsZh": {}
+      "optionsZh": {},
+      "status": "approved"
     },
     "96": {
       "answer": [
@@ -1026,7 +1121,8 @@
         "C": "增至 3 倍",
         "D": "增至 4 倍",
         "E": "减为 1/2"
-      }
+      },
+      "status": "approved"
     },
     "97": {
       "answer": [
@@ -1040,7 +1136,8 @@
         "C": "k[A][B]^2",
         "D": "k[A]^2[B]",
         "E": "k[A]^2[B]^2"
-      }
+      },
+      "status": "approved"
     },
     "98": {
       "answer": [
@@ -1054,7 +1151,8 @@
         "C": "1/s",
         "D": "1/M",
         "E": "s/M^2"
-      }
+      },
+      "status": "approved"
     },
     "99": {
       "answer": [
@@ -1068,7 +1166,8 @@
         "C": "二级",
         "D": "三级",
         "E": "1/2 级"
-      }
+      },
+      "status": "approved"
     },
     "100": {
       "answer": [
@@ -1082,7 +1181,9 @@
         "C": "增至 9 倍",
         "D": "增至 3 倍",
         "E": "减为 3 的立方根倍"
-      }
+      },
+      "status": "approved"
     }
-  }
+  },
+  "reviewNote": "2026-12-11 题库维护者确认本章现有答案，纳入普通模拟。"
 }

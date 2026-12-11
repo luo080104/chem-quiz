@@ -90,6 +90,7 @@ for (const [label, lastCorrect, lastPracticedAt, expected] of [
 ]) {
   test(`legacy ${label} via import and existing browser storage`, () => {
     const old = app.emptyState();
+    old.bankId = "chem-250";
     old.wrongbook[id] = { questionId: id, wrongCount: 2, correctAfterWrong: 1, firstWrongAt: 5, lastWrongAt: 20, mastered: false };
     old.wrongbook.unrelated = null; // A partial entry must not erase the rest of the backup.
     if (lastCorrect !== undefined) {

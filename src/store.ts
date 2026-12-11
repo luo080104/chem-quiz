@@ -54,6 +54,12 @@ export interface ArchivedBank {
   wrongbook: Record<string, WrongbookEntry>;
 }
 
+/** Before the mode field existed, bank versions 1–2 used the original chapters. */
+export function examMode(exam: ExamRecord): "legacy" | "current" {
+  if (exam.mode) return exam.mode;
+  return exam.bankVersion >= 3 ? "current" : "legacy";
+}
+
 export interface AppState {
   schema: number;
   bankId: string | null;
@@ -363,12 +369,26 @@ export function importBackup(text: string): ImportResult {
   try {
     const data = JSON.parse(text);
     const incoming: AppState | undefined = data.state || data;
-    if (!incoming || typeof incoming !== "object" || !incoming.practice) {
+    if (!incoming || !incoming.practice || typeof incoming.practice !== "object" || Array.isArray(incoming.practice)) {
       return { ok: false, message: "文件格式无法识别（缺少 practice 字段）" };
     }
-    cache = {
+    const bankIds = [data.bankId, incoming.bankId].filter((id) => id != null);
+    const chemicalBank = (id: unknown) => typeof id === "string" && id.startsWith("chem-");
+    const ids = [
+      ...Object.keys(incoming.practice.records || {}),
+      ...Object.keys(incoming.wrongbook || {}),
+      ...(incoming.exams || []).flatMap((exam) => exam.questionIds || []),
+    ];
+    // Early raw exports can identify themselves by their bank or question IDs.
+    if ((data.app != null && data.app !== "chem-quiz") ||
+        bankIds.some((id) => !chemicalBank(id)) ||
+        (!data.app && !bankIds.length && !(ids.length && ids.every((id) => id.startsWith("CHEM-"))))) {
+      return { ok: false, message: "无法确认为化学刷题备份，请选择化学站导出的文件。本机记录已保留。" };
+    }
+    const restored: AppState = {
       ...emptyState(),
       ...incoming,
+      bankId: incoming.bankId ?? data.bankId ?? state().bankId,
       practice: { ...emptyState().practice, ...(incoming.practice || {}) },
       wrongbook: restoreWrongbook(incoming),
       exams: incoming.exams || [],
@@ -376,7 +396,8 @@ export function importBackup(text: string): ImportResult {
       archivedWrong: incoming.archivedWrong || [],
       archivedFlagged: incoming.archivedFlagged || [],
     };
-    persist();
+    saveState(restored);
+    cache = restored;
     return { ok: true, message: "导入成功，学习记录已恢复" };
   } catch (e) {
     return { ok: false, message: "导入失败：不是有效的 JSON 备份文件" };

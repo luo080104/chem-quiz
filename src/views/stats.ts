@@ -1,5 +1,5 @@
 import { getBank } from "../bank";
-import { state, practicedQuestionIds, activeWrongIds } from "../store";
+import { state, practicedQuestionIds, activeWrongIds, examMode } from "../store";
 import { el, fmtDuration, fmtDateTime } from "../ui";
 import type { RouteCtx } from "../main";
 
@@ -28,8 +28,8 @@ export function renderStats({ app }: RouteCtx): void {
   const best = scores.length ? Math.max(...scores) : 0;
   const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
 
-  const currentExams = exams.filter((e) => (e.mode ?? "legacy") === "current");
-  const legacyExams = exams.filter((e) => (e.mode ?? "legacy") === "legacy");
+  const currentExams = exams.filter((e) => examMode(e) === "current");
+  const legacyExams = exams.filter((e) => examMode(e) === "legacy");
 
   const rowsOf = (list: typeof exams) =>
     list.map((e, i) => {
@@ -92,7 +92,7 @@ export function renderStats({ app }: RouteCtx): void {
       exams.length === 0
         ? el("div", { class: "empty" }, ["尚无已交卷的模拟记录。"])
         : el("div", {}, [
-            ...scoreTable("仿真模拟（已核 300 题）", currentExams),
+            ...scoreTable("仿真模拟", currentExams),
             ...scoreTable("老题重刷（原 250 题）", legacyExams),
           ]),
       el("div", { class: "muted small" }, [

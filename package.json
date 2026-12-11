@@ -6,7 +6,7 @@
   "description": "手机优先的大学化学刷题网页（样机：Chapter 1a 真实题）",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/build-offline.mjs",
     "preview": "vite preview --host",
     "extract:docx": "python scripts/extract-docx.py",
     "parse": "node scripts/parse-questions.mjs data/source/Chapter1a_Atom_Questions.docx.txt data/raw/chapter1a.raw.json chapter1a",

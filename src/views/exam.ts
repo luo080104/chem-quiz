@@ -1,5 +1,5 @@
 import { getBank, byId, scorableQuestions } from "../bank";
-import { state, persist, uid, sampleIds, nowMs, reloadState } from "../store";
+import { state, persist, uid, sampleIds, nowMs, reloadState, examMode, type ExamRecord } from "../store";
 import { el, go, rich, richBlock, richStem, optionContent, studyBlock, fmtDuration, fmtDateTime, sameSet } from "../ui";
 import { statusLabel, type Question } from "../types";
 import type { RouteCtx, } from "../main";
@@ -11,20 +11,20 @@ function header(title: string): HTMLElement {
   ]);
 }
 
-function activeExam() {
+function activeExam(mode: "legacy" | "current") {
   const s = state();
-  if (!s.activeExamId) return null;
-  return s.exams.find((e) => e.id === s.activeExamId && !e.submittedAt) || null;
+  return s.exams.find((e) => !e.submittedAt && e.bankId === s.bankId && examMode(e) === mode);
 }
 
 export function renderExam({ app, parts }: RouteCtx): void {
   const mode: "legacy" | "current" = parts[1] === "legacy" ? "legacy" : "current";
-  const exam = activeExam();
+  reloadState();
+  const exam = activeExam(mode);
   if (!exam) {
     renderExamStart(app, mode);
     return;
   }
-  renderExamRunning(app, exam.id);
+  renderExamRunning(app, exam);
 }
 
 function examPool(mode: "legacy" | "current"): Question[] {
@@ -70,7 +70,7 @@ function renderExamStart(app: HTMLElement, mode: "legacy" | "current"): void {
         {
           class: "primary-btn",
           disabled: size === 0,
-          onClick: () => startExam(mode),
+          onClick: () => startExam(app, mode),
         },
         [size === 0 ? "没有可判分的题目" : `开始${title}（${size} 题）`]
       ),
@@ -78,13 +78,18 @@ function renderExamStart(app: HTMLElement, mode: "legacy" | "current"): void {
   );
 }
 
-function startExam(mode: "legacy" | "current"): void {
-  const s = state();
+function startExam(app: HTMLElement, mode: "legacy" | "current"): void {
+  const s = reloadState();
+  const existing = activeExam(mode);
+  if (existing) {
+    renderExamRunning(app, existing);
+    return;
+  }
   const pool = examPool(mode).map((q) => q.id);
   const seed = (Math.random() * 2 ** 31) >>> 0;
   const ids = sampleIds(pool, 100, seed);
   const bank = getBank();
-  const rec: NonNullable<ReturnType<typeof activeExam>> = {
+  const rec: ExamRecord = {
     id: uid("exam"),
     seed,
     bankVersion: bank.meta.version,
@@ -103,20 +108,19 @@ function startExam(mode: "legacy" | "current"): void {
   s.exams.push(rec);
   s.activeExamId = rec.id;
   persist();
-  // Force a re-render even if the hash is already on an exam route.
-  const target = mode === "legacy" ? "#/exam/legacy" : "#/exam";
-  if (location.hash === target) {
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
-  } else {
-    go(target);
-  }
+  renderExamRunning(app, rec);
 }
 
-function renderExamRunning(app: HTMLElement, examId: string): void {
-  const exam = state().exams.find((e) => e.id === examId);
-  if (!exam) {
-    renderExamStart(app, "current");
-    return;
+function renderExamRunning(app: HTMLElement, exam: ExamRecord): void {
+  // A second exam tab can have saved another paper since this view was rendered.
+  function refreshDraft(): boolean {
+    const saved = reloadState().exams.find((e) => e.id === exam.id);
+    if (!saved || saved.submittedAt) {
+      go(saved ? `#/exam/result/${saved.id}` : "#/");
+      return false;
+    }
+    exam = saved;
+    return true;
   }
   const qs = exam.questionIds.map((id) => byId(id)).filter((q): q is Question => !!q);
   let cursor = Math.max(0, Math.min(exam.cursor, qs.length - 1));
@@ -125,10 +129,11 @@ function renderExamRunning(app: HTMLElement, examId: string): void {
   const qBox = el("div", { class: "exam-qbox" });
   const cardOverlay = el("div", { class: "overlay hidden" });
   const cardGrid = el("div", { class: "card-grid" });
+  const cardCount = el("div", { class: "muted small" });
   const navEl = el("div", { class: "practice-nav" });
 
   function elapsed(): number {
-    return exam!.submittedAt ? exam!.elapsedMs : nowMs() - exam!.startedAt;
+    return exam.submittedAt ? exam.elapsedMs : nowMs() - exam.startedAt;
   }
 
   function tick(): void {
@@ -140,13 +145,14 @@ function renderExamRunning(app: HTMLElement, examId: string): void {
   window.addEventListener("hashchange", () => window.clearInterval(interval), { once: true });
 
   function saveAnswer(qid: string, chosen: string[]): void {
-    if (chosen.length) exam!.answers[qid] = chosen;
-    else delete exam!.answers[qid];
+    if (chosen.length) exam.answers[qid] = chosen;
+    else delete exam.answers[qid];
     persist();
   }
 
   function toggle(qid: string, key: string, type: string): void {
-    const cur = new Set(exam!.answers[qid] || []);
+    if (!refreshDraft()) return;
+    const cur = new Set(exam.answers[qid] || []);
     if (type === "multiple") {
       if (cur.has(key)) cur.delete(key);
       else cur.add(key);
@@ -163,16 +169,19 @@ function renderExamRunning(app: HTMLElement, examId: string): void {
     const q = qs[cursor];
     for (const child of Array.from(qBox.querySelectorAll(".option"))) {
       const btn = child as HTMLElement;
-      const chosen = new Set(exam!.answers[q.id] || []);
+      const chosen = new Set(exam.answers[q.id] || []);
       btn.classList.toggle("selected", chosen.has(btn.dataset.key!));
     }
   }
 
   function renderQuestion(): void {
+    if (!refreshDraft()) return;
     const q = qs[cursor];
-    exam!.cursor = cursor;
-    persist();
-    const chosen = new Set(exam!.answers[q.id] || []);
+    if (exam.cursor !== cursor) {
+      exam.cursor = cursor;
+      persist();
+    }
+    const chosen = new Set(exam.answers[q.id] || []);
     const opts = el("div", { class: "options" });
     for (const opt of q.options) {
       opts.append(
@@ -208,8 +217,10 @@ function renderExamRunning(app: HTMLElement, examId: string): void {
 
   function renderCardGrid(): void {
     cardGrid.replaceChildren();
+    let answeredCount = 0;
     qs.forEach((q, i) => {
-      const answered = (exam!.answers[q.id] || []).length > 0;
+      const answered = (exam.answers[q.id] || []).length > 0;
+      if (answered) answeredCount++;
       cardGrid.append(
         el(
           "button",
@@ -218,13 +229,15 @@ function renderExamRunning(app: HTMLElement, examId: string): void {
         )
       );
     });
+    cardCount.textContent = `已答 ${answeredCount} / ${qs.length}，未答 ${qs.length - answeredCount}。绿色=已答，斜纹=未答，蓝色边框=当前题。`;
   }
 
   function submit(): void {
-    const unanswered = qs.filter((q) => !(exam!.answers[q.id] || []).length).length;
+    if (!refreshDraft()) return;
+    const unanswered = qs.filter((q) => !(exam.answers[q.id] || []).length).length;
     const msg = unanswered > 0 ? `还有 ${unanswered} 题未答，确定交卷？` : "确定交卷？";
     if (!window.confirm(msg)) return;
-    doSubmit(exam!, qs);
+    doSubmit(exam, qs);
   }
 
   cardOverlay.append(
@@ -234,14 +247,12 @@ function renderExamRunning(app: HTMLElement, examId: string): void {
         el("button", { class: "x", onClick: () => cardOverlay.classList.add("hidden") }, ["关闭"]),
       ]),
       cardGrid,
-      el("div", { class: "muted small" }, [
-        `已答 ${qs.filter((q) => (exam!.answers[q.id] || []).length > 0).length} / ${qs.length}，未答 ${qs.filter((q) => !(exam!.answers[q.id] || []).length).length}。绿色=已答，斜纹=未答，蓝色边框=当前题。`,
-      ]),
+      cardCount,
     ])
   );
 
   app.replaceChildren(
-    header(MODE_TITLE[exam.mode ?? "legacy"]),
+    header(MODE_TITLE[examMode(exam)]),
     el("div", { class: "page" }, [
       el("div", { class: "exam-top" }, [
         el("span", { class: "exam-label" }, [`用时（正计时）`]),
@@ -260,7 +271,7 @@ function renderExamRunning(app: HTMLElement, examId: string): void {
   tick();
 }
 
-function doSubmit(exam: NonNullable<ReturnType<typeof activeExam>>, qs: Question[]): void {
+function doSubmit(exam: ExamRecord, qs: Question[]): void {
   let correct = 0;
   for (const q of qs) {
     const chosen = exam.answers[q.id] || [];
@@ -269,7 +280,8 @@ function doSubmit(exam: NonNullable<ReturnType<typeof activeExam>>, qs: Question
   exam.submittedAt = nowMs();
   exam.elapsedMs = exam.submittedAt - exam.startedAt;
   exam.correctCount = correct;
-  state().activeExamId = null;
+  const s = state();
+  s.activeExamId = s.exams.find((e) => !e.submittedAt && e.bankId === s.bankId)?.id ?? null;
   persist();
   go(`#/exam/result/${exam.id}`);
 }

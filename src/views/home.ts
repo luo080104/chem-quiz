@@ -1,5 +1,5 @@
 import { getBank } from "../bank";
-import { state, practicedQuestionIds, activeWrongIds, flaggedQuestionIds } from "../store";
+import { state, practicedQuestionIds, activeWrongIds, flaggedQuestionIds, examMode } from "../store";
 import { el, go, pct, fmtDuration, fmtDateTime } from "../ui";
 import { APP_VERSION } from "../version";
 import { getTheme, toggleTheme } from "../theme";
@@ -15,8 +15,8 @@ export function renderHome({ app }: RouteCtx): void {
   const exams = state()
     .exams.filter((e) => e.submittedAt)
     .sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
-  const lastExam = exams.find((e) => (e.mode ?? "legacy") === "current") || exams[0];
-  const lastLegacy = exams.find((e) => (e.mode ?? "legacy") === "legacy");
+  const lastExam = exams.find((e) => examMode(e) === "current");
+  const lastLegacy = exams.find((e) => examMode(e) === "legacy");
 
   const demoPieces: (Node | string)[] = [];
   if (total < 250) {
@@ -131,7 +131,7 @@ export function renderHome({ app }: RouteCtx): void {
         ? el(
             "a",
             { class: "banner warn", href: "#/cram", style: "display:block;text-decoration:none;" },
-            [`考前突击：${cramTotal} 题待练（模拟错题 + 错题本 + 没练过的）→`]
+            [`考前突击：${cramTotal} 题待练（模拟错题、未订正、标记不懂或从未答对）→`]
           )
         : null,
       el("div", { class: "main-actions" }, [

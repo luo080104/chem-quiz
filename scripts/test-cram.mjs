@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { build } from "esbuild";
+import { readFileSync } from "node:fs";
 
 // Bundle the same TS modules as the app, including Vite's base URL substitution.
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/store"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
+    contents: 'export * from "./src/store"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
     resolveDir: process.cwd(),
   },
   bundle: true, format: "esm", write: false,
@@ -26,6 +27,36 @@ function answer(correct) {
 function groups() {
   return app.buildCram().groups.filter(g => g.ids.includes(id)).map(g => g.key);
 }
+
+test("one old paper partitions 250 questions and collects only its own mistakes", () => {
+  const { questions } = JSON.parse(readFileSync("public/questions/chem-bank.json", "utf8"));
+  const old = questions.filter(q => q.originalNumber <= 250);
+  const selected = old.filter(q => q.originalNumber % 5 < 2);
+  const paper = {
+    mode: "legacy", submittedAt: 1, questionIds: selected.map(q => q.id),
+    answers: Object.fromEntries(selected.map(q => [q.id, q.answer])),
+  };
+  paper.answers[selected[0].id] = ["incorrect"];
+  delete paper.answers[selected[1].id];
+  const round = app.legacyRound(questions, paper);
+  assert.deepEqual(round.remaining, old.filter(q => !selected.includes(q)));
+  assert.equal(round.remaining.length, 150);
+  assert.deepEqual(round.wrong, [selected[0]]);
+  const original = structuredClone(paper.answers);
+  paper.remainingAnswers = { [round.remaining[1].id]: ["incorrect"] };
+  assert.equal(app.legacyRound(questions, paper).next, 0);
+  paper.remainingAnswers[round.remaining[0].id] = round.remaining[0].answer;
+  const updated = app.legacyRound(questions, paper);
+  assert.equal(updated.next, 2);
+  assert.equal(updated.done, 2);
+  assert.deepEqual(updated.wrong, [selected[0], round.remaining[1]]);
+  assert.deepEqual(paper.answers, original);
+  for (const change of [{ mode: "current" }, { submittedAt: null },
+    { questionIds: Array(100).fill(selected[0].id) },
+    { questionIds: [...paper.questionIds.slice(1), questions[300].id] }]) {
+    assert.equal(app.legacyRound(questions, { ...paper, ...change }), null);
+  }
+});
 
 test("wrong, correct, wrong re-enters the ordered list and preserves totals", () => {
   answer(false);

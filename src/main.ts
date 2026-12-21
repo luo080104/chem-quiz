@@ -2,6 +2,7 @@ import "./styles.css";
 import { loadBank, bindBankVersion } from "./bank";
 import { el } from "./ui";
 import { renderHome } from "./views/home";
+import { renderRound } from "./views/round";
 import { renderPractice, renderDrillWrong, renderDrillFlag, renderDrillExamWrong, renderDrillCram, renderDrillNew } from "./views/practice";
 import { renderCram } from "./views/cram";
 import { renderExam, renderExamResult } from "./views/exam";
@@ -37,6 +38,7 @@ type View = (ctx: RouteCtx) => void | Promise<void>;
 
 const routes: Array<[RegExp, View]> = [
   [/^$/, (c) => renderHome(c)],
+  [/^round\/[^/]+(?:\/(?:rest|wrong)\/\d+)?$/, renderRound],
   [/^practice(?:\/(\d+))?$/, (c) => renderPractice(c)],
   [/^drill\/wrong\/(\d+)$/, (c) => renderDrillWrong(c)],
   [/^drill\/flag\/(\d+)$/, (c) => renderDrillFlag(c)],
@@ -80,6 +82,7 @@ async function route(): Promise<void> {
         const hide =
           path === "issues" ||
           path.startsWith("practice") ||
+          path.startsWith("round") ||
           path.startsWith("exam") ||
           path.startsWith("drill");
         fab.classList.toggle("hidden", hide);

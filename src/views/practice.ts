@@ -31,6 +31,9 @@ interface DrillCtx {
   backLabel: string;
   basePath: (i: number) => string;
   emptyHint: string;
+  firstAnswers?: Record<string, string[]>;
+  originalChoice?: string[];
+  showNumber?: boolean;
 }
 
 function header(title: string, backHref = "#/", backLabel = "← 首页"): HTMLElement {
@@ -139,7 +142,7 @@ export function renderDrillNew({ app, parts }: RouteCtx): void {
   });
 }
 
-function renderPracticeList(
+export function renderPracticeList(
   app: HTMLElement,
   list: Question[],
   startIndex: number,
@@ -177,21 +180,14 @@ function renderPracticeList(
     [question.type === "multiple" ? "提交答案（多选）" : "提交答案"]
   );
 
-  // Restore the previous result ONLY in normal sequential practice. In a drill
-  // (cram / wrong / flagged / exam-wrong) always start from a blank question.
+  // Only restore answers belonging to the current session.
   const stored = state().practice.records[question.id];
-  const already =
-    !ctx &&
-    !!(
-      stored &&
-      stored.attempts > 0 &&
-      Array.isArray(stored.lastAnswer) &&
-      stored.lastAnswer.length > 0
-    );
-  if (already && stored) {
-    for (const k of stored.lastAnswer) selected.add(k);
+  const previous = ctx ? ctx.firstAnswers?.[question.id] : stored?.lastAnswer;
+  const already = Array.isArray(previous) && previous.length > 0 && (ctx !== null || stored.attempts > 0);
+  if (already) {
+    for (const k of previous) selected.add(k);
     submitted = true;
-    correct = stored.lastCorrect;
+    correct = ctx ? sameSet(previous, question.answer) : stored.lastCorrect;
   }
 
   function updateSubmit(): void {
@@ -241,6 +237,7 @@ function renderPracticeList(
     submitted = true;
     const chosen = selectedArr();
     correct = question.answer.length === 0 ? null : sameSet(chosen, question.answer);
+    if (ctx?.firstAnswers) ctx.firstAnswers[question.id] ??= chosen.slice();
     recordPracticeAnswer(question.id, chosen, correct);
     sfx(correct === true ? "correct" : correct === false ? "wrong" : "tap");
     renderResult(chosen);
@@ -279,6 +276,9 @@ function renderPracticeList(
         ]),
         richBlock(q.explanation || "（暂无解析）", "explain")
       );
+    }
+    if (ctx?.originalChoice) {
+      resultBox.append(el("div", { class: "muted small" }, [`本轮首次选择：${ctx.originalChoice.join(" ")}`]));
     }
     const study = studyBlock(q);
     if (study) resultBox.append(study);
@@ -397,7 +397,7 @@ function renderPracticeList(
       el("div", { class: "qmeta" }, [
         el("span", { class: "q-no" }, [`第 ${idx + 1} / ${total} 题`]),
         el("span", { class: "badge neutral" }, [
-          ctx ? ctx.title : String(question.label || "").replace("chapter", "Ch."),
+          ctx?.showNumber ? `原题 #${question.originalNumber}` : ctx?.title ?? String(question.label || "").replace("chapter", "Ch."),
         ]),
         el("span", { class: `badge ${question.reviewStatus}` }, [statusLabel(question.reviewStatus)]),
       ]),

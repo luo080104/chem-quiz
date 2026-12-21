@@ -5,6 +5,7 @@ import { APP_VERSION } from "../version";
 import { getTheme, toggleTheme } from "../theme";
 import { getSfxVolume, setSfxVolume, getMusicVolume, setMusicVolume } from "../audio";
 import { buildCram } from "../cram";
+import { roundButtons } from "./round";
 import type { RouteCtx } from "../main";
 
 export function renderHome({ app }: RouteCtx): void {
@@ -148,6 +149,7 @@ export function renderHome({ app }: RouteCtx): void {
           "legacy",
           () => go("#/exam/legacy")
         ),
+        ...roundButtons(lastLegacy),
         newCount > 0
           ? bigButton(
               "新题开刷",

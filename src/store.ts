@@ -35,6 +35,8 @@ export interface ExamRecord {
   bankVersion: number;
   bankId: string;
   mode?: "legacy" | "current";
+  // First attempts on the complementary paper are separate from the submitted score.
+  remainingAnswers?: Record<string, string[]>;
   questionIds: string[];
   startedAt: number;
   submittedAt: number | null;

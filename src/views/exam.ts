@@ -1,4 +1,5 @@
 import { getBank, byId, scorableQuestions } from "../bank";
+import { oldQuestions, legacyRound } from "../legacy";
 import { state, persist, uid, sampleIds, nowMs, reloadState, examMode, type ExamRecord } from "../store";
 import { el, go, rich, richBlock, richStem, optionContent, studyBlock, fmtDuration, fmtDateTime, sameSet } from "../ui";
 import { statusLabel, type Question } from "../types";
@@ -29,9 +30,7 @@ export function renderExam({ app, parts }: RouteCtx): void {
 
 function examPool(mode: "legacy" | "current"): Question[] {
   if (mode === "legacy") {
-    return getBank().questions.filter((q) =>
-      ["chapter1a", "chapter1b", "chapter1c"].includes(q.label)
-    );
+    return oldQuestions(getBank().questions);
   }
   return scorableQuestions().filter((q) => q.reviewStatus === "approved");
 }
@@ -346,6 +345,9 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
         ? el("a", { class: "drill-btn", href: `#/drill/examwrong/${exam.id}/0` }, [
             `开始练习本次错题（${wrongCount} 题）`,
           ])
+        : null,
+      !bankChanged && legacyRound(getBank().questions, exam)
+        ? el("a", { class: "nav-btn", href: `#/round/${exam.id}` }, ["剩余老题 · 老题新知"])
         : null,
       el("div", { class: "btn-row" }, [
         el("a", { class: "nav-btn", href: "#/" }, ["返回首页"]),

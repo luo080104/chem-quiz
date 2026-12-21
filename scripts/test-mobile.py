@@ -137,6 +137,43 @@ def check_site(page, context, base):
     expect(page.locator("a.card-link")).to_contain_text("老题重刷")
     print("PASS pre-mode v2 result and v3 unfinished paper retain their history and routes")
 
+    # Build a complete test paper from the randomly generated old exam.
+    by_id = {q["id"]: q for q in bank}
+    prior = next(e for e in payload["state"]["exams"] if e["id"] == legacy["id"])
+    ids = prior["questionIds"]
+    prior["answers"] = {qid: by_id[qid]["answer"] for qid in ids}
+    for qid in ids[:5]:
+        item = by_id[qid]
+        prior["answers"][qid] = [next(o["key"] for o in item["options"] if o["key"] not in item["answer"])]
+    prior["correctCount"] = 95
+    route("data")
+    with page.expect_navigation(wait_until="domcontentloaded"):
+        upload(payload)
+    route("")
+    context.set_offline(True)
+    page.locator(".round-link").filter(has_text="老题新知").click()
+    grids = page.locator(".card-grid")
+    expect(grids).to_have_count(2)
+    rest = [q for q in bank if q["id"] in old_ids and q["id"] not in ids]
+    assert len(rest) == 150
+    assert grids.last.locator(".cell").all_text_contents() == [str(q["originalNumber"]) for q in rest]
+    assert grids.first.locator(".cell").all_text_contents() == [str(by_id[qid]["originalNumber"]) for qid in ids[:5]]
+    button("继续做未答题").click()
+    submit_practice(next(o["key"] for o in rest[0]["options"] if o["key"] not in rest[0]["answer"]))
+    page.reload()
+    expect(page.locator(".result-title")).to_contain_text("答错")
+    button("重做本题").click()
+    submit_practice(rest[0]["answer"][0])
+    expect(page.locator(".nav-pos")).to_have_text("2 / 150")
+    page.locator(".back").click()
+    expect(grids.first.locator(".cell")).to_have_count(6)
+    button("重做本轮错题").click()
+    expect(page.locator(".nav-pos")).to_have_text("1 / 6")
+    recorded = next(e for e in state()["exams"] if e["id"] == prior["id"])
+    assert list(recorded.pop("remainingAnswers")) == [rest[0]["id"]]
+    assert recorded == prior
+    print("PASS remaining 150, round-only mistakes, offline resume and original score preservation")
+
 
 if __name__ == "__main__":
     with sync_playwright() as pw:

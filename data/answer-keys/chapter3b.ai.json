@@ -412,18 +412,18 @@
     },
     "39": {
       "answer": [
-        "D"
+        "C"
       ],
-      "explanation": "碱越强其共轭酸越强；甲胺 Kb 最大，CH3NH3+ 最强。",
+      "explanation": "同温下，共轭酸碱对满足 Ka × Kb = Kw。找最强共轭酸，就找 Kb 最小的碱。表中 HS⁻ 的 Kb 为 1.8 × 10⁻⁷，比 ClO⁻ 的 3.3 × 10⁻⁷ 还小。HS⁻ 加一个 H⁺ 得 H₂S，选 C。",
       "stemZh": "（Kb 表）下列共轭酸中，________ 最强。",
       "optionsZh": {},
       "status": "approved"
     },
     "40": {
       "answer": [
-        "B"
+        "D"
       ],
-      "explanation": "吡啶 Kb 最小，其共轭酸 C5H5NH+ 最弱。",
+      "explanation": "同温下，Ka × Kb = Kw。找最弱共轭酸，就找 Kb 最大的碱。原图漏列甲胺，结合第 389 题可知其 Kb 为 4.4 × 10⁻⁴，大于氨的 1.8 × 10⁻⁵。甲胺加一个 H⁺ 得 CH₃NH₃⁺，即 D 中的 NH₃CH₃⁺。吡啶的 Kb 最小，B 反而最强。",
       "stemZh": "（Kb 表）下列共轭酸中，________ 最弱。",
       "optionsZh": {},
       "status": "approved"

@@ -1,5 +1,5 @@
 import { getBank, byId, scorableQuestions } from "../bank";
-import { correctedScore } from "../q305";
+import { correctedScore } from "../answerCorrections";
 import { oldQuestions, legacyRound } from "../legacy";
 import { state, persist, uid, sampleIds, nowMs, reloadState, examMode, type ExamRecord } from "../store";
 import { el, go, rich, richBlock, richStem, optionContent, studyBlock, fmtDuration, fmtDateTime, sameSet } from "../ui";
@@ -280,6 +280,7 @@ function doSubmit(exam: ExamRecord, qs: Question[]): void {
   exam.submittedAt = nowMs();
   exam.elapsedMs = exam.submittedAt - exam.startedAt;
   exam.correctCount = correct;
+  exam.gradedVersion = getBank().meta.version;
   const s = state();
   s.activeExamId = s.exams.find((e) => !e.submittedAt && e.bankId === s.bankId)?.id ?? null;
   persist();
@@ -337,7 +338,7 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
         adjusted !== null ? el("div", { class: "muted small" }, ["原卷得分"]) : null,
         el("div", { class: "score-num" }, [`${exam.correctCount ?? 0} / ${exam.total}`]),
         adjusted !== null ? el("div", { class: "strong" }, [
-          `校正分 ${adjusted} / ${exam.total}（题库第 305 题改为 B）`,
+          `校正分 ${adjusted} / ${exam.total}（按更正后的答案计算）`,
         ]) : null,
         el("div", { class: "muted" }, [`用时 ${fmtDuration(exam.elapsedMs)} · ${fmtDateTime(exam.submittedAt)}`]),
         el("div", { class: "muted small" }, [`题库版本 v${exam.bankVersion} · 种子 ${exam.seed}`]),

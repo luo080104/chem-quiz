@@ -24,6 +24,9 @@ export function escapeHtml(s: string): string {
 export function formatChem(raw: string): string {
   let s = escapeHtml(raw);
 
+  // In these ions the final digit counts atoms. Only the sign is the charge.
+  s = s.replace(/\b(NH4|NH3CH3|CH3NH3)\+/g, "$1⁺").replace(/\bHCO3[-−](?![A-Za-z])/g, "HCO3⁻");
+
   // Superscript charges: optional digits then a single +/- attached to a letter
   // or closing paren, and NOT followed by another letter (so "X-ray" survives).
   // Must come before subscript handling.

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 // Bundle the same TS modules as the app, including Vite's base URL substitution.
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/store"; export * from "./src/q305"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
+    contents: 'export * from "./src/store"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
     resolveDir: process.cwd(),
   },
   bundle: true, format: "esm", write: false,
@@ -18,7 +18,8 @@ const mem = new Map();
 globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
 const bank = JSON.parse(readFileSync("public/questions/chem-bank.json", "utf8"));
 const target = bank.questions.find(q => q.originalNumber === 305);
-globalThis.fetch = async () => Response.json({ questions: [{ id, answer: ["B"], originalNumber: 1 }, target] });
+const acids = bank.questions.filter(q => [389, 390].includes(q.originalNumber));
+globalThis.fetch = async () => Response.json({ questions: [{ id, answer: ["B"], originalNumber: 1 }, target, ...acids] });
 await app.loadBank();
 beforeEach(() => { mem.clear(); app.reloadState(); });
 
@@ -32,7 +33,7 @@ function groups() {
 
 test("305 has the same corrected key in source and published bank", () => {
   const source = JSON.parse(readFileSync(target.source.answer, "utf8")).answers[target.chapterNumber];
-  assert.equal(target.id, app.Q305);
+  assert.equal(target.id, "CHEM-3A-055");
   assert.equal(target.options.find(o => o.key === "B").text, "solvent");
   for (const key of [source.answer, target.answer, target.candidateAnswer]) assert.deepEqual(key, ["B"]);
   assert.equal(target.explanation, source.explanation);
@@ -98,6 +99,66 @@ test("305: separate verified scores in both directions, no double correction or 
     for (const change of [{ bankVersion: 5 }, { mode: "legacy" }, { submittedAt: null },
       { correctCount: adjusted }, { bankId: "other" }, { questionIds: [other.id] }]) {
       assert.equal(app.correctedScore({ ...exam, ...change }, bank), null);
+    }
+  }
+});
+
+test("conjugate acid formulas distinguish atom counts from ionic charges", () => {
+  assert.equal(app.formatChem("NH3CH3+"), "NH<sub>3</sub>CH<sub>3</sub>⁺");
+  assert.equal(app.formatChem("NH4+ and HCO3-"), "NH<sub>4</sub>⁺ and HCO<sub>3</sub>⁻");
+  assert.equal(app.formatChem("Ca2+"), "Ca<sup>2+</sup>");
+});
+
+for (const [n, oldKey, key, formula] of [[389, "D", "C", "H2S"], [390, "B", "D", "NH3CH3+"]]) {
+  const q = acids.find(item => item.originalNumber === n);
+  test(n + ": conjugate acid matches the Kb table and the generated bank", () => {
+    const source = JSON.parse(readFileSync(q.source.answer, "utf8")).answers[q.chapterNumber];
+    assert.equal(q.options.find(o => o.key === key).text, formula);
+    for (const answer of [source.answer, q.answer, q.candidateAnswer]) assert.deepEqual(answer, [key]);
+    assert.equal(q.explanation, source.explanation);
+  });
+  for (const choice of [oldKey, key, "A"]) {
+    test(n + ": upgrade and repeated import of " + choice + " preserve earlier history", () => {
+      app.switchBank(bank.meta.bankId, 5);
+      app.recordPracticeAnswer(q.id, ["A"], false);
+      app.recordPracticeAnswer(q.id, [choice], choice === oldKey);
+      app.toggleFlag(q.id);
+      const saved = app.exportBackup();
+      app.switchBank(bank.meta.bankId, bank.meta.version);
+      const expected = structuredClone(app.state());
+      const rec = expected.practice.records[q.id], ok = choice === key;
+      assert.deepEqual([rec.attempts, rec.correctCount, rec.wrongCount, rec.lastCorrect, rec.flagged],
+        [2, +ok, 2 - Number(ok), ok, true]);
+      assert.equal(expected.wrongbook[q.id].correctAfterWrong, +ok);
+      assert.equal(expected.wrongbook[q.id].needsCorrection, !ok);
+      for (const backup of [saved, saved, app.exportBackup()]) {
+        assert.equal(app.importBackup(backup).ok, true);
+        assert.equal(app.state().practice.records[q.id].lastCorrect, ok);
+        app.reloadState();
+        app.switchBank(bank.meta.bankId, bank.meta.version);
+        assert.deepEqual(app.state(), expected);
+        assert.equal(app.buildCram().groups.find(g => g.key === "notfixed").ids.includes(q.id), !ok);
+      }
+      app.archiveWrong(q.id);
+      app.switchBank(bank.meta.bankId, bank.meta.version);
+      assert.deepEqual(app.archivedWrongIds(), [q.id]);
+    });
+  }
+}
+
+test("combined corrections respect the version used for grading and verify the original score", () => {
+  const questionIds = [target, ...acids].map(q => q.id);
+  for (const [version, choices, original, adjusted] of [
+    [4, "BCD", 0, 3], [4, "DDB", 3, 0], [5, "BCD", 1, 3], [5, "DDB", 2, 0],
+    [5, "BCB", 2, 2], [5, "AAA", 0, null], [5, "BCD", 2, null], [6, "BCD", 3, null],
+  ]) {
+    const exam = { bankId: bank.meta.bankId, bankVersion: version, submittedAt: 1, total: 3,
+      questionIds, correctCount: original, answers: Object.fromEntries(questionIds.map((q, i) => [q, [choices[i]]])) };
+    const before = structuredClone(exam);
+    assert.equal(app.correctedScore(exam, bank), adjusted);
+    assert.deepEqual(exam, before);
+    for (const patch of [{ mode: "legacy" }, { submittedAt: null }, { gradedVersion: 6 }, { bankId: "another" }]) {
+      assert.equal(app.correctedScore({ ...exam, ...patch }, bank), null);
     }
   }
 });

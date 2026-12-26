@@ -1,5 +1,5 @@
 import { getBank } from "../bank";
-import { correctedScore } from "../q305";
+import { correctedScore } from "../answerCorrections";
 import { state, practicedQuestionIds, activeWrongIds, examMode } from "../store";
 import { el, fmtDuration, fmtDateTime } from "../ui";
 import type { RouteCtx } from "../main";

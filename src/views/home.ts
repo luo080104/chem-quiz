@@ -1,5 +1,5 @@
 import { getBank } from "../bank";
-import { correctedScore } from "../q305";
+import { correctedScore } from "../answerCorrections";
 import { state, practicedQuestionIds, activeWrongIds, flaggedQuestionIds, examMode } from "../store";
 import { el, go, pct, fmtDuration, fmtDateTime } from "../ui";
 import { APP_VERSION } from "../version";

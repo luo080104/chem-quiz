@@ -1,5 +1,5 @@
 import { byId } from "../bank";
-import { Q305 } from "../q305";
+import { corrections } from "../answerCorrections";
 import { state } from "../store";
 import { el, rich, richStem, richBlock } from "../ui";
 import type { Question } from "../types";
@@ -19,7 +19,7 @@ interface Issue {
 }
 
 const ISSUES: Issue[] = [
-  { id: Q305, oldAnswer: "D", note: "第 305 题按教材更正为 B。仅校正最近一次有明确判分的练习和对应错题状态，更早的练习次数保留。模拟原分保留，受影响的试卷另列校正分。" },
+  ...corrections,
   { id: "CHEM-1A-046", oldAnswer: "D", note: "CuCl₂ 命名：旧答案 D，官方更正为 E（cupric chloride）。" },
   { id: "CHEM-1A-073", oldAnswer: "C", note: "有效核电荷：旧答案 C，官方更正为 A（内层电子的屏蔽）。" },
   { id: "CHEM-1B-039", oldAnswer: "A", note: "键级/键长/键能：旧答案 A，官方更正为 D。" },
@@ -32,6 +32,7 @@ export function renderIssues({ app }: RouteCtx): void {
     const q = byId(it.id) as Question | undefined;
     if (!q) return el("div", { class: "muted" }, [`找不到题目 ${it.id}`]);
     const rec = state().practice.records[it.id];
+    const corrected = corrections.some(c => c.id === it.id);
     const youPicked = rec && rec.lastAnswer && rec.lastAnswer.length ? rec.lastAnswer.join(" ") : null;
     const youJudge = rec && rec.lastCorrect === true ? "对" : rec && rec.lastCorrect === false ? "错" : "未判";
 
@@ -49,7 +50,7 @@ export function renderIssues({ app }: RouteCtx): void {
       el("div", { class: "stem small" }, [richStem(q.stem, q.stemImages)]),
       el("div", { class: "options-list small" }, optionLis),
       el("div", { class: "answer-line" }, [
-        el("span", { class: "muted" }, [it.id === Q305 ? "更正答案：" : "官方答案："]),
+        el("span", { class: "muted" }, [corrected ? "更正答案：" : "官方答案："]),
         rich(q.answer.join(" "), "ans"),
         el("span", { class: "muted" }, ["　旧答案："]),
         el("span", { class: "old-ans" }, [it.oldAnswer]),
@@ -59,7 +60,7 @@ export function renderIssues({ app }: RouteCtx): void {
             el("span", { class: "muted" }, ["你上次选择："]),
             el("span", {}, [youPicked]),
             el("span", { class: `tag ${youJudge === "对" ? "ok" : youJudge === "错" ? "bad" : "pending"}` }, [
-              it.id === Q305 ? `校正后：${youJudge}` : `当时判：${youJudge}`,
+              corrected ? `校正后：${youJudge}` : `当时判：${youJudge}`,
             ]),
           ])
         : el("div", { class: "muted small" }, ["（你这台设备上没有这题的作答记录）"]),
@@ -75,7 +76,7 @@ export function renderIssues({ app }: RouteCtx): void {
     header("遗留问题"),
     el("div", { class: "page" }, [
       el("div", { class: "banner warn" }, [
-        "第 305 题按教材更正，另外 5 道题按课程官方答案更正。可在这里核对旧答案和这台设备上最近一次练习选择。",
+        "第 305、389、390 题只校正最近一次有明确判分的练习和对应错题状态，更早的练习次数保留。模拟卷保留原分，可核实的另列校正分。其余 5 题按课程官方答案更正。",
       ]),
       ...items,
     ])

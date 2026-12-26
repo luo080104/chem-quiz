@@ -1642,7 +1642,7 @@
     },
     {
       "originalNumber": 64,
-      "stem": "A sample of potassium nitrate (49.0 g) is dissolved in 101 g of water at 100 °C, with precautions taken to avoid evaporation of any water. The solution is cooled to 30.0 °C and no precipitate is observed. This solution is ________. （KNO3 在 30 °C 溶解度约 45 g/100 g 水）",
+      "stem": "A sample of potassium nitrate (49.0 g) is dissolved in 101 g of water at 100 °C, with precautions taken to avoid evaporation of any water. The solution is cooled to 30.0 °C and no precipitate is observed. This solution is ________.\u0001",
       "options": [
         {
           "key": "A",
@@ -1664,11 +1664,14 @@
           "key": "E",
           "text": "supersaturated"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/solubility.jpeg"
       ]
     },
     {
       "originalNumber": 65,
-      "stem": "A sample of potassium chlorate (15.0 g) is dissolved in 201 g of water at 70 °C, with precautions taken to avoid evaporation of any water. The solution is cooled to 30.0 °C and no precipitate is observed. This solution is ________.",
+      "stem": "A sample of potassium chlorate (15.0 g) is dissolved in 201 g of water at 70 °C, with precautions taken to avoid evaporation of any water. The solution is cooled to 30.0 °C and no precipitate is observed. This solution is ________.\u0001",
       "options": [
         {
           "key": "A",
@@ -1690,6 +1693,9 @@
           "key": "E",
           "text": "supersaturated"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/solubility.jpeg"
       ]
     },
     {
@@ -1850,7 +1856,7 @@
     },
     {
       "originalNumber": 72,
-      "stem": "The data in the table below were obtained for the reaction: 2 ClO2 (aq) + 2 OH- (aq) → ClO3- (aq) + ClO2- (aq) + H2O (l)（数据：[ClO2]=0.060、0.020、0.020 M；[OH-]=0.030、0.030、0.090 M；初速=0.0248、0.00276、0.00828 M/s）What is the order of the reaction with respect to ClO2?",
+      "stem": "The data in the table below were obtained for the reaction: 2 ClO2 (aq) + 2 OH- (aq) → ClO3- (aq) + ClO2- (aq) + H2O (l)\u0001What is the order of the reaction with respect to ClO2?",
       "options": [
         {
           "key": "A",
@@ -1872,11 +1878,14 @@
           "key": "E",
           "text": "4"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/initial-rates.jpeg"
       ]
     },
     {
       "originalNumber": 73,
-      "stem": "（沿用第 72 题数据）What is the order of the reaction with respect to OH-?",
+      "stem": "The data in the table below were obtained for the reaction: 2 ClO2 (aq) + 2 OH- (aq) → ClO3- (aq) + ClO2- (aq) + H2O (l)\u0001What is the order of the reaction with respect to OH-?",
       "options": [
         {
           "key": "A",
@@ -1898,11 +1907,14 @@
           "key": "E",
           "text": "4"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/initial-rates.jpeg"
       ]
     },
     {
       "originalNumber": 74,
-      "stem": "（沿用第 72 题数据）What is the overall order of the reaction?",
+      "stem": "The data in the table below were obtained for the reaction: 2 ClO2 (aq) + 2 OH- (aq) → ClO3- (aq) + ClO2- (aq) + H2O (l)\u0001What is the overall order of the reaction?",
       "options": [
         {
           "key": "A",
@@ -1924,11 +1936,14 @@
           "key": "E",
           "text": "3"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/initial-rates.jpeg"
       ]
     },
     {
       "originalNumber": 75,
-      "stem": "（沿用第 72 题数据）What is the magnitude of the rate constant for the reaction?",
+      "stem": "The data in the table below were obtained for the reaction: 2 ClO2 (aq) + 2 OH- (aq) → ClO3- (aq) + ClO2- (aq) + H2O (l)\u0001What is the magnitude of the rate constant for the reaction?",
       "options": [
         {
           "key": "A",
@@ -1950,6 +1965,9 @@
           "key": "E",
           "text": "713"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/initial-rates.jpeg"
       ]
     },
     {
@@ -1980,7 +1998,7 @@
     },
     {
       "originalNumber": 77,
-      "stem": "The reaction CH3-N≡C → CH3-C≡N is a first-order reaction. At 230.3 °C, k = 6.29 × 10-4 s-1. If [CH3-N≡C] = 1.00 × 10-3 M initially, [CH3-N≡C] is ________ after 1.000 × 10^3 s.",
+      "stem": "The reaction CH3-N≡C → CH3-C≡N is a first-order reaction. At 230.3 °C, k = 6.29 × 10-4 s-1. If \u0001 = 1.00 × 10-3 M initially, \u0001 is ________ after 1.000 × 10^3 s.",
       "options": [
         {
           "key": "A",
@@ -2002,6 +2020,10 @@
           "key": "E",
           "text": "1.00 × 10-6"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/ch3nc.jpeg",
+        "images/chapter3a/ch3nc.jpeg"
       ]
     },
     {
@@ -2036,11 +2058,13 @@
       "options": [
         {
           "key": "A",
-          "text": "k[N2O5]2"
+          "text": "k[N2O5]²"
         },
         {
           "key": "B",
-          "text": "k[NO2]"
+          "text": "k[NO₂]⁴[O₂]/[N₂O₅]²",
+          "imagePrefix": "k",
+          "imageUrl": "images/chapter3a/329-b.jpeg"
         },
         {
           "key": "C",
@@ -2048,7 +2072,9 @@
         },
         {
           "key": "D",
-          "text": "k[O2]"
+          "text": "k[N₂O₅]²/([NO₂]⁴[O₂])",
+          "imagePrefix": "k",
+          "imageUrl": "images/chapter3a/329-d.jpeg"
         },
         {
           "key": "E",
@@ -2110,7 +2136,7 @@
     },
     {
       "originalNumber": 82,
-      "stem": "Which energy difference in the energy profile below corresponds to the activation energy for the forward reaction?（能量曲线图）",
+      "stem": "Which energy difference in the energy profile below corresponds to the activation energy for the forward reaction?\u0001",
       "options": [
         {
           "key": "A",
@@ -2132,6 +2158,9 @@
           "key": "E",
           "text": "y - x"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/energy.jpeg"
       ]
     },
     {
@@ -2318,7 +2347,7 @@
     },
     {
       "originalNumber": 90,
-      "stem": "A flask is charged with 0.124 mol of A and allowed to react to form B according to the reaction A(g) → B(g). The following data are obtained for [A] as the reaction proceeds:（数据：0 s=0.124、10 s=0.110、20 s=0.088、30 s=0.073、40 s=0.054 M）The average rate of disappearance of A between 10 s and 20 s is ________ mol/s.",
+      "stem": "A flask is charged with 0.124 mol of A and allowed to react to form B according to the reaction A(g) → B(g).\u0001The average rate of disappearance of A between 10 s and 20 s is ________ mol/s.",
       "options": [
         {
           "key": "A",
@@ -2340,11 +2369,14 @@
           "key": "E",
           "text": "9.90 × 10-3"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/moles.jpeg"
       ]
     },
     {
       "originalNumber": 91,
-      "stem": "The average rate of disappearance of A between 20 s and 40 s is ________ mol/s.",
+      "stem": "A flask is charged with 0.124 mol of A and allowed to react to form B according to the reaction A(g) → B(g).\u0001The average rate of disappearance of A between 20 s and 40 s is ________ mol/s.",
       "options": [
         {
           "key": "A",
@@ -2366,11 +2398,14 @@
           "key": "E",
           "text": "1.4 × 10-3"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/moles.jpeg"
       ]
     },
     {
       "originalNumber": 92,
-      "stem": "The average rate of appearance of B between 20 s and 30 s is ________ mol/s.",
+      "stem": "A flask is charged with 0.124 mol of A and allowed to react to form B according to the reaction A(g) → B(g).\u0001The average rate of appearance of B between 20 s and 30 s is ________ mol/s.",
       "options": [
         {
           "key": "A",
@@ -2392,11 +2427,14 @@
           "key": "E",
           "text": "-7.3 × 10-3"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/moles.jpeg"
       ]
     },
     {
       "originalNumber": 93,
-      "stem": "The average rate disappearance of A between 20 s and 30 s is ________ mol/s.",
+      "stem": "A flask is charged with 0.124 mol of A and allowed to react to form B according to the reaction A(g) → B(g).\u0001The average rate disappearance of A between 20 s and 30 s is ________ mol/s.",
       "options": [
         {
           "key": "A",
@@ -2418,11 +2456,14 @@
           "key": "E",
           "text": "0.15"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/moles.jpeg"
       ]
     },
     {
       "originalNumber": 94,
-      "stem": "How many moles of B are present at 10 s?",
+      "stem": "A flask is charged with 0.124 mol of A and allowed to react to form B according to the reaction A(g) → B(g).\u0001How many moles of B are present at 10 s?",
       "options": [
         {
           "key": "A",
@@ -2444,11 +2485,14 @@
           "key": "E",
           "text": "1.4 × 10-3"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/moles.jpeg"
       ]
     },
     {
       "originalNumber": 95,
-      "stem": "How many moles of B are present at 30 s?",
+      "stem": "A flask is charged with 0.124 mol of A and allowed to react to form B according to the reaction A(g) → B(g).\u0001How many moles of B are present at 30 s?",
       "options": [
         {
           "key": "A",
@@ -2470,6 +2514,9 @@
           "key": "E",
           "text": "0.051"
         }
+      ],
+      "stemImages": [
+        "images/chapter3a/moles.jpeg"
       ]
     },
     {

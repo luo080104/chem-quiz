@@ -94,9 +94,10 @@ for (const src of config.sources) {
     const optionsZh = st.optionsZh || k.optionsZh || {};
     const glossary = Array.isArray(st.glossary) ? st.glossary : Array.isArray(k.glossary) ? k.glossary : [];
 
-    const stemImages = [];
+    // Shared figures use explicit paths so reusing a table cannot shift the manifest cursor.
+    const stemImages = q.stemImages ?? [];
     let stem = q.stem || "";
-    if (stem.includes("\u0001")) {
+    if (!q.stemImages && stem.includes("\u0001")) {
       const parts = stem.split("\u0001");
       for (let i = 0; i < parts.length - 1; i++) {
         const url = nextImage();
@@ -105,6 +106,7 @@ for (const src of config.sources) {
     }
 
     const options = q.options.map((o) => {
+      if (o.imageUrl) return { ...o, image: true };
       if (o.text === "__IMAGE__" || o.image) {
         return { key: o.key, text: "（图片选项）", image: true, imageUrl: nextImage() };
       }
@@ -124,7 +126,7 @@ for (const src of config.sources) {
     const type = answer.length > 1 ? "multiple" : "single";
     let reviewStatus = "pending";
     if (officialAnswer.length) reviewStatus = "approved";
-    else if (hasImageOption && !options.every((o) => o.imageUrl)) reviewStatus = "pending-image";
+    else if (hasImageOption && options.some((o) => o.image && !o.imageUrl)) reviewStatus = "pending-image";
     else if (k.flag === "contested") reviewStatus = "contested";
     else if (answer.length === 0) reviewStatus = "pending";
     if (k.status === "approved") reviewStatus = "approved";
@@ -156,7 +158,8 @@ for (const src of config.sources) {
       },
     });
   }
-  console.log(`  source ${src.label}: ${raw.questions.length} questions, ${imageCursor}/${imageUrls.length} images`);
+  const named = raw.questions.reduce((n, q) => n + (q.stemImages?.length ?? 0) + q.options.filter(o => o.imageUrl).length, 0);
+  console.log(`  source ${src.label}: ${raw.questions.length} questions, ${imageCursor}/${imageUrls.length} manifest images, ${named} named references`);
 }
 
 // Topics: tag the referenced questions and record resolved question ids.

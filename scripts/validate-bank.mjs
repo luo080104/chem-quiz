@@ -5,8 +5,8 @@
  *
  * Usage: node scripts/validate-bank.mjs <bank.json> [reportDir]
  */
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const bankFile = process.argv[2] || "public/questions/chem-bank.json";
 const reportDir = process.argv[3] || "data/reports";
@@ -25,6 +25,16 @@ const norm = (s) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
+function checkImages(id, text, urls = []) {
+  if ((text?.split("\u0001").length ?? 1) - 1 !== urls.length) {
+    errors.push(id + " 图片占位符与图片数量不符");
+  }
+  for (const url of urls) {
+    const file = url && statSync(join(dirname(bankFile), "..", url), { throwIfNoEntry: false });
+    if (!file || !file.isFile() || !file.size) errors.push(id + " 缺少图片 " + url);
+  }
+}
+
 for (const q of qs) {
   if (seenIds.has(q.id)) errors.push(`重复ID: ${q.id}`);
   seenIds.add(q.id);
@@ -34,6 +44,7 @@ for (const q of qs) {
 
   if (!q.stem || !q.stem.trim()) errors.push(`题干为空: ${q.id}`);
 
+  checkImages(q.id, q.stem, q.stemImages);
   const optKeys = new Set((q.options || []).map((o) => o.key));
   if (!q.options || q.options.length < 2)
     errors.push(`选项少于2个: ${q.id}`);
@@ -48,10 +59,12 @@ for (const q of qs) {
     warnings.push(`解析为空: ${q.id}`);
   for (const o of q.options || []) {
     if (!o.text || !o.text.trim()) errors.push(`选项文本为空: ${q.id}-${o.key}`);
-    if (o.image) warnings.push(`含图片选项(待补图): ${q.id}-${o.key}`);
+    const id = q.id + "-" + o.key;
+    if (o.image || o.imageUrl) checkImages(id, "\u0001", [o.imageUrl]);
+    checkImages(id, o.text, o.textImages);
   }
 
-  const n = norm(q.stem);
+  const n = norm(q.stem) + "|" + (q.stemImages || []).join(",");
   if (stems.has(n)) warnings.push(`疑似重复题干: ${q.id} 与 ${stems.get(n)}`);
   stems.set(n, q.id);
 }

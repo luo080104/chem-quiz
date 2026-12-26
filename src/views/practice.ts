@@ -404,7 +404,7 @@ export function renderPracticeList(
       el("div", { class: "bar" }, [
         el("div", { class: "bar-fill", style: `width:${pct(idx + 1, total)}%` }),
       ]),
-      el("div", { class: "stem" }, [richStem(question.stem, question.stemImages)]),
+      el("div", { class: "stem" }, [richStem(question.stem, question.stemImages, true)]),
       optionList,
       el("div", { class: "practice-controls" }, [submitBtn]),
       resultBox,

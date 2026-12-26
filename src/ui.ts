@@ -1,4 +1,5 @@
 import { escapeHtml, formatChem } from "./render";
+import type { Option } from "./types";
 
 type Child = Node | string | null | undefined | false;
 
@@ -37,19 +38,67 @@ export function richBlock(text: string, className?: string): HTMLElement {
   return el("div", { class: className ?? "", html: formatChem(text ?? "") });
 }
 
+const figures: Record<string, string> = {
+  "chapter1b/img006.jpeg": "题目示意图",
+  "chapter1c/img006.jpeg": "题目示意图",
+  "chapter1c/img007.jpeg": "题目示意图",
+  "chapter1c/img009.jpeg": "题目示意图",
+  "chapter3a/solubility.jpeg": "各物质的溶解度曲线",
+  "chapter3a/initial-rates.jpeg": "反应物浓度与初始速率表",
+  "chapter3a/energy.jpeg": "反应能量曲线",
+  "chapter3a/moles.jpeg": "时间与 A 的物质的量",
+  "chapter3b/ka-380.jpeg": "酸的 Ka 数据表",
+  "chapter3b/ka-387.jpeg": "酸的 Ka 数据表",
+  "chapter3b/ka-388.jpeg": "酸的 Ka 数据表",
+  "chapter3b/kb-389.jpeg": "碱的 Kb 数据表",
+  "chapter3b/kb-390.jpeg": "碱的 Kb 数据表",
+  "chapter4/potentials.jpeg": "标准还原电势表",
+};
+
+function viewFigure(src: string, alt: string) {
+  const close = el("button", { type: "button", class: "nav-btn" }, ["关闭"]);
+  const dialog = el("dialog", { class: "figure-view", "aria-label": alt }, [
+    el("div", { class: "figure-bar" }, ["滑动查看原图", close]),
+    el("div", { class: "figure-scroll" }, [el("img", { src, alt })]),
+  ]);
+  close.onclick = () => dialog.close();
+  const dismiss = () => dialog.close();
+  dialog.onclose = () => {
+    window.removeEventListener("hashchange", dismiss);
+    dialog.remove();
+  };
+  document.body.append(dialog);
+  window.addEventListener("hashchange", dismiss);
+  dialog.showModal();
+}
+
 /**
  * Render a stem that may contain inline image placeholders (U+0001).
  * Images are interleaved in order; a missing image shows a visible hint.
  */
-export function richStem(text: string, images?: (string | null)[]): HTMLElement {
+export function richStem(text: string, images?: (string | null)[], zoom = false): HTMLElement {
   const wrap = el("div", { class: "stem-body" });
   const parts = String(text ?? "").split("\u0001");
   parts.forEach((seg, i) => {
     if (seg) wrap.append(el("span", { html: formatChem(seg) }));
     if (i < parts.length - 1) {
       const url = images?.[i];
-      if (url) wrap.append(el("img", { class: "inline-img", src: url, alt: "公式或图片" }));
-      else wrap.append(el("span", { class: "opt-image" }, ["[图片缺失]"]));
+      if (!url) {
+        wrap.append(el("span", { class: "opt-image" }, ["[图片缺失]"]));
+        return;
+      }
+      const alt = figures[url.replace(/^images\//, "")];
+      if (alt) {
+        const img = el("img", { class: "question-figure", src: url, alt });
+        // List previews may already be links. Only add a button in the question and exam views.
+        wrap.append(zoom && typeof HTMLDialogElement !== "undefined"
+          ? el("button", { type: "button", class: "figure-open", onclick: () => viewFigure(url, alt) }, [img, "点图放大"])
+          : img);
+      } else {
+        const formula = url.endsWith("/ch3nc.jpeg");
+        wrap.append(el("img", { class: formula ? "inline-img concentration" : "inline-img", src: url,
+          alt: formula ? "[CH₃−N≡C]" : "公式或图片" }));
+      }
     }
   });
   return wrap;
@@ -97,15 +146,12 @@ export function studyBlock(q: {
   ]);
 }
 
-export function optionContent(opt: {
-  text: string;
-  image?: boolean;
-  imageUrl?: string | null;
-  textImages?: string[];
-}): HTMLElement {
+export function optionContent(opt: Option): HTMLElement {
   if (opt.imageUrl) {
+    const prefix = opt.imagePrefix ?? "";
     return el("span", { class: "opt-text opt-imagebox" }, [
-      el("img", { class: "opt-img", src: opt.imageUrl, alt: opt.text || "图片选项" }),
+      prefix,
+      el("img", { class: "opt-img", src: opt.imageUrl, alt: opt.text.slice(prefix.length) || "图片选项" }),
     ]);
   }
   if (opt.textImages && opt.textImages.length) {

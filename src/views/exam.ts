@@ -200,7 +200,7 @@ function renderExamRunning(app: HTMLElement, exam: ExamRecord): void {
       el("div", { class: "bar" }, [
         el("div", { class: "bar-fill", style: `width:${Math.round(((cursor + 1) / qs.length) * 100)}%` }),
       ]),
-      el("div", { class: "stem" }, [richStem(q.stem, q.stemImages)]),
+      el("div", { class: "stem" }, [richStem(q.stem, q.stemImages, true)]),
       opts
     );
     renderNav();
@@ -315,7 +315,7 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
             ? el("span", { class: `tag ${ok ? "ok" : "bad"}` }, [ok ? "答对" : "答错"])
             : el("span", { class: "tag pending" }, ["待核"]),
         ]),
-        el("div", { class: "stem small" }, [richStem(q.stem, q.stemImages)]),
+        el("div", { class: "stem small" }, [richStem(q.stem, q.stemImages, true)]),
         scorable
           ? el("div", { class: "answer-line" }, [
               el("span", { class: "muted" }, ["正确答案："]),

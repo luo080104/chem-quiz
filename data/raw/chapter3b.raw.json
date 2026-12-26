@@ -90,15 +90,18 @@
       "options": [
         {
           "key": "A",
-          "text": "[NO2]/[N2O4]"
+          "text": "[NO2]/[N2O4]",
+          "imageUrl": "images/chapter3b/354-a.jpeg"
         },
         {
           "key": "B",
-          "text": "[NO2]2/[N2O4]"
+          "text": "[NO2]2/[N2O4]",
+          "imageUrl": "images/chapter3b/354-b.jpeg"
         },
         {
           "key": "C",
-          "text": "[NO2]/[N2O4]2"
+          "text": "[NO2]/[N2O4]2",
+          "imageUrl": "images/chapter3b/354-c.jpeg"
         },
         {
           "key": "D",
@@ -106,7 +109,7 @@
         },
         {
           "key": "E",
-          "text": "[NO2]2[N2O4]"
+          "text": "[NO2]²[N2O4]"
         }
       ]
     },
@@ -142,23 +145,28 @@
       "options": [
         {
           "key": "A",
-          "text": "3P(O2)/2P(O3)"
+          "text": "3P(O2)/2P(O3)",
+          "imageUrl": "images/chapter3b/356-a.jpeg"
         },
         {
           "key": "B",
-          "text": "2P(O3)/3P(O2)"
+          "text": "2P(O3)/3P(O2)",
+          "imageUrl": "images/chapter3b/356-b.jpeg"
         },
         {
           "key": "C",
-          "text": "3P(O3)/2P(O2)"
+          "text": "3P(O3)/2P(O2)",
+          "imageUrl": "images/chapter3b/356-c.jpeg"
         },
         {
           "key": "D",
-          "text": "P(O3)2/P(O2)2"
+          "text": "P(O3)2/P(O2)2",
+          "imageUrl": "images/chapter3b/356-d.jpeg"
         },
         {
           "key": "E",
-          "text": "P(O2)3/P(O3)2"
+          "text": "P(O2)3/P(O3)2",
+          "imageUrl": "images/chapter3b/356-e.jpeg"
         }
       ]
     },
@@ -762,7 +770,7 @@
     },
     {
       "originalNumber": 30,
-      "stem": "Of the acids in the table below, ________ is the strongest acid. (Ka: HOAc 1.8 × 10-5; HCHO2 1.8 × 10-4; HClO 3.0 × 10-8; HF 6.8 × 10-4)",
+      "stem": "Of the acids in the table below, ________ is the strongest acid.\u0001",
       "options": [
         {
           "key": "A",
@@ -784,6 +792,9 @@
           "key": "E",
           "text": "HOAc and HCHO2"
         }
+      ],
+      "stemImages": [
+        "images/chapter3b/ka-380.jpeg"
       ]
     },
     {
@@ -944,7 +955,7 @@
     },
     {
       "originalNumber": 37,
-      "stem": "Using the data in the table, which of the conjugate bases below is the strongest base? (Ka: HOAc 1.8 × 10-5; HC7H5O2 6.3 × 10-5; HNO2 4.5 × 10-4; HF 6.8 × 10-4)",
+      "stem": "Using the data in the table, which of the conjugate bases below is the strongest base?\u0001",
       "options": [
         {
           "key": "A",
@@ -966,11 +977,14 @@
           "key": "E",
           "text": "OAc- and C7H5O2-"
         }
+      ],
+      "stemImages": [
+        "images/chapter3b/ka-387.jpeg"
       ]
     },
     {
       "originalNumber": 38,
-      "stem": "Using the data in the table, which of the conjugate bases below is the strongest base? (Ka: HOAc 1.8 × 10-5; HCHO2 1.8 × 10-4; HClO 3.0 × 10-8; HF 6.8 × 10-4)",
+      "stem": "Using the data in the table, which of the conjugate bases below is the strongest base?\u0001",
       "options": [
         {
           "key": "A",
@@ -992,11 +1006,14 @@
           "key": "E",
           "text": "OAc- and CHO2-"
         }
+      ],
+      "stemImages": [
+        "images/chapter3b/ka-388.jpeg"
       ]
     },
     {
       "originalNumber": 39,
-      "stem": "Using the data in the table, which of the conjugate acids below is the strongest acid? (Kb: ClO- 3.3 × 10-7; CO3^2- 1.8 × 10-4; HS- 1.8 × 10-7; NH2CH3 4.4 × 10-4)",
+      "stem": "Using the data in the table, which of the conjugate acids below is the strongest acid?\u0001",
       "options": [
         {
           "key": "A",
@@ -1018,11 +1035,14 @@
           "key": "E",
           "text": "H2S and HClO"
         }
+      ],
+      "stemImages": [
+        "images/chapter3b/kb-389.jpeg"
       ]
     },
     {
       "originalNumber": 40,
-      "stem": "Using the data in the table, which of the conjugate acids below is the weakest acid? (Kb: NH3 1.8 × 10-5; C5H5N 1.7 × 10-9; H2NOH 1.1 × 10-8; NH2CH3 4.4 × 10-4)",
+      "stem": "Using the data in the table, which of the conjugate acids below is the weakest acid?\u0001补充（原图未列，取自第 389 题表格）：NH₂CH₃ 的 Kb 为 4.4 × 10⁻⁴。",
       "options": [
         {
           "key": "A",
@@ -1044,6 +1064,9 @@
           "key": "E",
           "text": "NH4+ and NH3CH3+"
         }
+      ],
+      "stemImages": [
+        "images/chapter3b/kb-390.jpeg"
       ]
     },
     {

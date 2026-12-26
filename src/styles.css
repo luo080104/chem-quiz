@@ -494,6 +494,53 @@ sup {
   border-radius: 2px;
 }
 
+.inline-img.concentration {
+  height: 1.6em;
+}
+.question-figure {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 10px auto;
+  background: #fff;
+}
+.figure-open {
+  display: block;
+  width: 100%;
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: var(--neon);
+  font-size: 14px;
+  cursor: zoom-in;
+}
+.figure-view {
+  background: var(--panel);
+  color: var(--ink);
+  padding: 0;
+  border: 1px solid var(--line);
+  max-width: 96vw;
+  max-height: 92vh;
+}
+.figure-view::backdrop {
+  background: rgba(0, 0, 0, 0.85);
+}
+.figure-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+}
+.figure-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: calc(92vh - 80px);
+}
+.figure-scroll img {
+  display: block;
+  max-width: none;
+  min-width: min(150vw, 720px);
+}
 .options {
   display: flex;
   flex-direction: column;
@@ -566,15 +613,24 @@ sup {
   font-style: italic;
 }
 .opt-imagebox {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+  white-space: nowrap;
 }
 .opt-img {
+  min-width: 0;
+  object-fit: contain;
   max-width: 100%;
   max-height: 120px;
   background: #fff;
   border-radius: 2px;
   border: 1px solid var(--line);
   padding: 3px;
+}
+.opt-img[src*="/chapter3"], .opt-img[src*="/chapter4"] {
+  max-height: 76px;
 }
 
 /* ---------- buttons ---------- */

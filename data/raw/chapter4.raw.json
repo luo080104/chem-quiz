@@ -840,7 +840,7 @@
     },
     {
       "originalNumber": 33,
-      "stem": "Standard reduction potentials (V): Cr3+ + 3e- → Cr, -0.74; Fe2+ + 2e- → Fe, -0.440; Fe3+ + e- → Fe2+, +0.771; Sn4+ + 2e- → Sn2+, +0.154. The standard cell potential (E°cell) for the voltaic cell based on the reaction below is ________ V. Sn2+ (aq) + 2Fe3+ (aq) → 2Fe2+ (aq) + Sn4+ (aq)",
+      "stem": "\u0001The standard cell potential (E°cell) for the voltaic cell based on the reaction below is ________ V. Sn2+ (aq) + 2Fe3+ (aq) → 2Fe2+ (aq) + Sn4+ (aq)",
       "options": [
         {
           "key": "A",
@@ -862,11 +862,14 @@
           "key": "E",
           "text": "+1.21"
         }
+      ],
+      "stemImages": [
+        "images/chapter4/potentials.jpeg"
       ]
     },
     {
       "originalNumber": 34,
-      "stem": "Standard reduction potentials (V): Cr3+ + 3e- → Cr, -0.74; Fe2+ + 2e- → Fe, -0.440; Fe3+ + e- → Fe2+, +0.771; Sn4+ + 2e- → Sn2+, +0.154. The standard cell potential (E°cell) for the voltaic cell based on the reaction below is ________ V. Cr (s) + 3Fe3+ (aq) → 3Fe2+ (aq) + Cr3+ (aq)",
+      "stem": "\u0001The standard cell potential (E°cell) for the voltaic cell based on the reaction below is ________ V. Cr (s) + 3Fe3+ (aq) → 3Fe2+ (aq) + Cr3+ (aq)",
       "options": [
         {
           "key": "A",
@@ -888,6 +891,9 @@
           "key": "E",
           "text": "+1.57"
         }
+      ],
+      "stemImages": [
+        "images/chapter4/potentials.jpeg"
       ]
     },
     {
@@ -896,11 +902,15 @@
       "options": [
         {
           "key": "A",
-          "text": "ΔG = -nF/E"
+          "text": "ΔG = -nF/E",
+          "imagePrefix": "ΔG = ",
+          "imageUrl": "images/chapter4/485-a.jpeg"
         },
         {
           "key": "B",
-          "text": "ΔG = -E/(nF)"
+          "text": "ΔG = -E/(nF)",
+          "imagePrefix": "ΔG = ",
+          "imageUrl": "images/chapter4/485-b.jpeg"
         },
         {
           "key": "C",
@@ -912,7 +922,9 @@
         },
         {
           "key": "E",
-          "text": "ΔG = -nF/(ERT)"
+          "text": "ΔG = -nF/(ERT)",
+          "imagePrefix": "ΔG = ",
+          "imageUrl": "images/chapter4/485-e.jpeg"
         }
       ]
     },

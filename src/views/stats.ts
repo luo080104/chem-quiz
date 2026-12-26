@@ -1,4 +1,5 @@
 import { getBank } from "../bank";
+import { correctedScore } from "../q305";
 import { state, practicedQuestionIds, activeWrongIds, examMode } from "../store";
 import { el, fmtDuration, fmtDateTime } from "../ui";
 import type { RouteCtx } from "../main";
@@ -35,10 +36,14 @@ export function renderStats({ app }: RouteCtx): void {
     list.map((e, i) => {
       const prev = i > 0 ? list[i - 1].correctCount ?? 0 : null;
       const delta = prev === null ? null : (e.correctCount ?? 0) - prev;
+      const adjusted = correctedScore(e, bank);
       return el("a", { class: "score-row", href: `#/exam/result/${e.id}` }, [
         el("span", { class: "score-seq" }, [`第 ${i + 1} 次`]),
         el("span", { class: "score-date muted small" }, [fmtDateTime(e.submittedAt)]),
-        el("span", { class: "score-score" }, [`${e.correctCount ?? 0} / ${e.total}`]),
+        el("span", { class: "score-score" }, [
+          `${e.correctCount ?? 0} / ${e.total}`,
+          adjusted === null ? null : el("div", { class: "small" }, [`校正分 ${adjusted}`]),
+        ]),
         el("span", { class: "score-time muted small" }, [fmtDuration(e.elapsedMs)]),
         delta === null
           ? el("span", { class: "score-delta" }, ["—"])

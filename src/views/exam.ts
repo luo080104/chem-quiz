@@ -1,4 +1,5 @@
 import { getBank, byId, scorableQuestions } from "../bank";
+import { correctedScore } from "../q305";
 import { oldQuestions, legacyRound } from "../legacy";
 import { state, persist, uid, sampleIds, nowMs, reloadState, examMode, type ExamRecord } from "../store";
 import { el, go, rich, richBlock, richStem, optionContent, studyBlock, fmtDuration, fmtDateTime, sameSet } from "../ui";
@@ -294,6 +295,7 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
     return;
   }
   const bankChanged = exam.bankId !== getBank().meta.bankId;
+  const adjusted = correctedScore(exam, getBank());
   const qs = bankChanged
     ? []
     : exam.questionIds.map((id) => byId(id)).filter((q): q is Question => !!q);
@@ -332,7 +334,11 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
     header("模拟结果"),
     el("div", { class: "page" }, [
       el("div", { class: "score-card" }, [
+        adjusted !== null ? el("div", { class: "muted small" }, ["原卷得分"]) : null,
         el("div", { class: "score-num" }, [`${exam.correctCount ?? 0} / ${exam.total}`]),
+        adjusted !== null ? el("div", { class: "strong" }, [
+          `校正分 ${adjusted} / ${exam.total}（题库第 305 题改为 B）`,
+        ]) : null,
         el("div", { class: "muted" }, [`用时 ${fmtDuration(exam.elapsedMs)} · ${fmtDateTime(exam.submittedAt)}`]),
         el("div", { class: "muted small" }, [`题库版本 v${exam.bankVersion} · 种子 ${exam.seed}`]),
       ]),

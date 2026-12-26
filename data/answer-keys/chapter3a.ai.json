@@ -604,9 +604,9 @@
     },
     "55": {
       "answer": [
-        "D"
+        "B"
       ],
-      "explanation": "Kf、Kb 取决于溶剂（也随温度略变）。",
+      "explanation": "在给定压强下，凝固点降低常数 Kf 和沸点升高常数 Kb 是溶剂的特征常数。题目问取决于哪种物质，选 B（solvent，溶剂）。",
       "stemZh": "Kf 与 Kb 的大小取决于 ________。",
       "optionsZh": {
         "A": "溶质",

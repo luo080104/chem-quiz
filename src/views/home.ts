@@ -1,4 +1,5 @@
 import { getBank } from "../bank";
+import { correctedScore } from "../q305";
 import { state, practicedQuestionIds, activeWrongIds, flaggedQuestionIds, examMode } from "../store";
 import { el, go, pct, fmtDuration, fmtDateTime } from "../ui";
 import { APP_VERSION } from "../version";
@@ -17,6 +18,7 @@ export function renderHome({ app }: RouteCtx): void {
     .exams.filter((e) => e.submittedAt)
     .sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
   const lastExam = exams.find((e) => examMode(e) === "current");
+  const adjusted = lastExam ? correctedScore(lastExam, bank) : null;
   const lastLegacy = exams.find((e) => examMode(e) === "legacy");
 
   const demoPieces: (Node | string)[] = [];
@@ -92,9 +94,10 @@ export function renderHome({ app }: RouteCtx): void {
     lastExam
       ? statCardLink(
           `#/exam/result/${lastExam.id}`,
-          "最近模拟（点击查看）",
+          adjusted === null ? "最近模拟（点击查看）" : "最近模拟（原卷）",
           `${lastExam.correctCount ?? 0} / ${lastExam.total}`,
-          `用时 ${fmtDuration(lastExam.elapsedMs)} · ${fmtDateTime(lastExam.submittedAt)}`
+          (adjusted === null ? "" : `校正分 ${adjusted} · `) +
+            `用时 ${fmtDuration(lastExam.elapsedMs)} · ${fmtDateTime(lastExam.submittedAt)}`
         )
       : statCard("最近模拟", "尚无记录", "完成一次模拟后显示"),
     lastLegacy

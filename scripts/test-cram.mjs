@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 // Bundle the same TS modules as the app, including Vite's base URL substitution.
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/store"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
+    contents: 'export * from "./src/store"; export * from "./src/q305"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
     resolveDir: process.cwd(),
   },
   bundle: true, format: "esm", write: false,
@@ -16,7 +16,9 @@ const app = await import("data:text/javascript;base64," + Buffer.from(bundle.out
 const id = "sample-1";
 const mem = new Map();
 globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
-globalThis.fetch = async () => Response.json({ questions: [{ id, answer: ["B"], originalNumber: 1 }] });
+const bank = JSON.parse(readFileSync("public/questions/chem-bank.json", "utf8"));
+const target = bank.questions.find(q => q.originalNumber === 305);
+globalThis.fetch = async () => Response.json({ questions: [{ id, answer: ["B"], originalNumber: 1 }, target] });
 await app.loadBank();
 beforeEach(() => { mem.clear(); app.reloadState(); });
 
@@ -27,6 +29,78 @@ function answer(correct) {
 function groups() {
   return app.buildCram().groups.filter(g => g.ids.includes(id)).map(g => g.key);
 }
+
+test("305 has the same corrected key in source and published bank", () => {
+  const source = JSON.parse(readFileSync(target.source.answer, "utf8")).answers[target.chapterNumber];
+  assert.equal(target.id, app.Q305);
+  assert.equal(target.options.find(o => o.key === "B").text, "solvent");
+  for (const key of [source.answer, target.answer, target.candidateAnswer]) assert.deepEqual(key, ["B"]);
+  assert.equal(target.explanation, source.explanation);
+});
+
+for (const choice of ["B", "D"]) {
+  test(`305: regrade old ${choice} exactly once on upgrade and backup import`, () => {
+    const q = target.id;
+    app.switchBank(bank.meta.bankId, 4);
+    app.recordPracticeAnswer(q, [choice], choice === "D");
+    app.toggleFlag(q);
+    answer(false);
+    const untouched = structuredClone(app.state().practice.records[id]);
+    const old = app.exportBackup();
+    app.switchBank(bank.meta.bankId, bank.meta.version);
+    const expected = structuredClone(app.state());
+    const r = expected.practice.records[q];
+    const ok = choice === "B";
+    assert.deepEqual([r.lastAnswer, r.lastCorrect, r.attempts, r.correctCount, r.wrongCount, r.flagged],
+      [[choice], ok, 1, +ok, +!ok, true]);
+    assert.equal(app.activeWrongIds().includes(q), !ok);
+    if (ok) assert.equal(expected.wrongbook[q], undefined);
+    else assert.equal(expected.wrongbook[q].lastWrongAt, r.lastPracticedAt);
+    assert.deepEqual(expected.practice.records[id], untouched);
+    for (const backup of [old, app.exportBackup()]) {
+      assert.ok(app.importBackup(backup).ok);
+      assert.equal(app.state().practice.records[q].lastCorrect, ok);
+      app.reloadState();
+      app.switchBank(bank.meta.bankId, bank.meta.version);
+      assert.deepEqual(app.state(), expected);
+      assert.equal(app.buildCram().groups.find(g => g.key === "notfixed").ids.includes(q), !ok);
+    }
+  });
+}
+
+test("305 keeps earlier attempts, corrects only the latest and respects later archiving", () => {
+  const q = target.id;
+  app.switchBank(bank.meta.bankId, 4);
+  app.recordPracticeAnswer(q, ["A"], false);
+  app.recordPracticeAnswer(q, ["D"], true);
+  app.recordPracticeAnswer(q, ["B"], false);
+  app.switchBank(bank.meta.bankId, 5);
+  const r = app.state().practice.records[q], w = app.state().wrongbook[q];
+  assert.deepEqual([r.attempts, r.correctCount, r.wrongCount, w.wrongCount, w.correctAfterWrong, w.needsCorrection],
+    [3, 2, 1, 1, 2, false]);
+  app.recordPracticeAnswer(q, ["D"], false);
+  app.archiveWrong(q);
+  app.reloadState();
+  app.switchBank(bank.meta.bankId, 5);
+  assert.deepEqual(app.archivedWrongIds(), [q]);
+  assert.equal(app.state().practice.records[q].wrongCount, 2);
+});
+
+test("305: separate verified scores in both directions, no double correction or exam mutation", () => {
+  const q = target.id, other = bank.questions[0];
+  for (const [choice, score, adjusted] of [["B", 1, 2], ["D", 2, 1], ["A", 1, null], [null, 1, null]]) {
+    const exam = { bankId: bank.meta.bankId, bankVersion: 4, submittedAt: 123, total: 2,
+      correctCount: score, questionIds: [q, other.id],
+      answers: { [other.id]: other.answer, ...(choice ? { [q]: [choice] } : {}) } };
+    const snapshot = structuredClone(exam);
+    assert.equal(app.correctedScore(exam, bank), adjusted);
+    assert.deepEqual(exam, snapshot);
+    for (const change of [{ bankVersion: 5 }, { mode: "legacy" }, { submittedAt: null },
+      { correctCount: adjusted }, { bankId: "other" }, { questionIds: [other.id] }]) {
+      assert.equal(app.correctedScore({ ...exam, ...change }, bank), null);
+    }
+  }
+});
 
 test("one old paper partitions 250 questions and collects only its own mistakes", () => {
   const { questions } = JSON.parse(readFileSync("public/questions/chem-bank.json", "utf8"));

@@ -4,6 +4,8 @@
  * so the app provides export/import backups.
  */
 
+import { correctLast305 } from "./q305";
+
 export const STORAGE_KEY = "chemquiz.state.v1";
 export const SCHEMA_VERSION = 1;
 
@@ -104,6 +106,7 @@ export function emptyState(): AppState {
 export function switchBank(bankId: string, bankVersion: number): boolean {
   const s = state();
   if (s.bankId === bankId) {
+    correctLast305(s, bankVersion);
     s.bankVersion = bankVersion;
     persist();
     return false;
@@ -398,6 +401,7 @@ export function importBackup(text: string): ImportResult {
       archivedWrong: incoming.archivedWrong || [],
       archivedFlagged: incoming.archivedFlagged || [],
     };
+    correctLast305(restored, state().bankVersion ?? 0);
     saveState(restored);
     cache = restored;
     return { ok: true, message: "导入成功，学习记录已恢复" };

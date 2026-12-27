@@ -14,6 +14,7 @@ import {
   rich,
   richBlock,
   richStem,
+  createOptionTaps,
   optionContent,
   studyBlock,
   pct,
@@ -171,8 +172,10 @@ export function renderPracticeList(
   let correct: boolean | null = null;
   let leaving = false;
   let nextTimer: number | undefined;
+  const taps = createOptionTaps();
 
   const optionList = el("div", { class: "options" });
+  const tapHint = el("div", { class: "muted small tap-hint" });
   const resultBox = el("div", { class: "result hidden" });
   const submitBtn = el(
     "button",
@@ -192,6 +195,10 @@ export function renderPracticeList(
 
   function updateSubmit(): void {
     submitBtn.classList.toggle("hidden", submitted);
+    tapHint.classList.toggle("hidden", question.type === "multiple" || (submitted && idx === total - 1));
+    tapHint.textContent = submitted
+      ? "已提交 · 双击同一选项只翻页，改答请点「重做本题」"
+      : idx === total - 1 ? "最后一题 · 双击同一选项提交" : "0.4 秒内双击同一选项，提交并进入下一题";
   }
 
   function selectedArr(): string[] {
@@ -220,20 +227,28 @@ export function renderPracticeList(
     }
   }
 
-  function toggleOption(key: string): void {
-    if (submitted) return;
-    if (question.type === "multiple") {
-      if (selected.has(key)) selected.delete(key);
-      else selected.add(key);
-    } else {
+  function onOptionTap(key: string): void {
+    if (leaving) return;
+    if (question.type === "single") {
+      if (taps.isDoubleTap(key)) {
+        if (submitted) step(1);
+        else onPickSubmit(true);
+        return;
+      }
+      if (submitted) return;
       selected.clear();
       selected.add(key);
+    } else {
+      if (submitted) return;
+      if (selected.has(key)) selected.delete(key);
+      else selected.add(key);
     }
     refreshOptionStyles();
   }
 
-  function onPickSubmit(): void {
+  function onPickSubmit(advance = false): void {
     if (submitted || selected.size === 0) return;
+    taps.reset();
     submitted = true;
     const chosen = selectedArr();
     correct = question.answer.length === 0 ? null : sameSet(chosen, question.answer);
@@ -245,12 +260,12 @@ export function renderPracticeList(
     refreshOptionStyles();
     renderNav();
     updateSubmit();
-    // 答对自动下一题；答错/待核停在本页显示解析。
-    if (correct === true && idx < total - 1) {
+    // 双点确认后对错都翻页，手动提交时仍可停下看错题解析。
+    if ((advance || correct === true) && idx < total - 1) {
       nextTimer = window.setTimeout(() => {
         if (leaving || !resultBox.isConnected) return;
         step(1);
-      }, 900);
+      }, advance ? 450 : 900);
     }
   }
 
@@ -301,6 +316,7 @@ export function renderPracticeList(
           class: "nav-btn ghost",
           onClick: () => {
             window.clearTimeout(nextTimer);
+            taps.reset();
             leaving = false;
             submitted = false;
             correct = null;
@@ -343,7 +359,7 @@ export function renderPracticeList(
 
   for (const opt of question.options) {
     optionList.append(
-      el("button", { class: "option", "data-key": opt.key, onClick: () => toggleOption(opt.key) }, [
+      el("button", { class: "option", "data-key": opt.key, onClick: () => onOptionTap(opt.key) }, [
         el("span", { class: "opt-key" }, [opt.key]),
         optionContent(opt),
       ])
@@ -406,6 +422,7 @@ export function renderPracticeList(
       ]),
       el("div", { class: "stem" }, [richStem(question.stem, question.stemImages, true)]),
       optionList,
+      tapHint,
       el("div", { class: "practice-controls" }, [submitBtn]),
       resultBox,
       navEl,

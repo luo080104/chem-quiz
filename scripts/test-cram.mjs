@@ -19,7 +19,8 @@ globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) =>
 const bank = JSON.parse(readFileSync("public/questions/chem-bank.json", "utf8"));
 const target = bank.questions.find(q => q.originalNumber === 305);
 const acids = [389, 390, 402, 405].map(n => bank.questions.find(q => q.originalNumber === n));
-globalThis.fetch = async () => Response.json({ questions: [{ id, answer: ["B"], originalNumber: 1 }, target, ...acids] });
+const isomers = bank.questions.find(q => q.originalNumber === 445);
+globalThis.fetch = async () => Response.json({ questions: [{ id, answer: ["B"], originalNumber: 1 }, target, ...acids, isomers] });
 await app.loadBank();
 beforeEach(() => { mem.clear(); app.reloadState(); });
 
@@ -133,19 +134,21 @@ test("405 uses the positive equilibrium root rather than the small-x estimate", 
 });
 
 for (const [n, oldKey, key, formula, previousVersion] of [
+  [445, "B", "A", "have the same molecular formula and coordination number", 7],
   [389, "D", "C", "H2S", 5], [390, "B", "D", "NH3CH3+", 5], [405, "E", "D", "4.5 × 10⁻³", 6],
 ]) {
-  const q = acids.find(item => item.originalNumber === n);
+  const q = bank.questions.find(item => item.originalNumber === n);
   test(n + ": corrected option matches the source and the generated bank", () => {
     const source = JSON.parse(readFileSync(q.source.answer, "utf8")).answers[q.chapterNumber];
     assert.equal(q.options.find(o => o.key === key).text, formula);
     for (const answer of [source.answer, q.answer, q.candidateAnswer]) assert.deepEqual(answer, [key]);
     assert.equal(q.explanation, source.explanation);
   });
-  for (const choice of [oldKey, key, "A"]) {
+  const other = q.options.find(o => o.key !== oldKey && o.key !== key).key;
+  for (const choice of [oldKey, key, other]) {
     test(n + ": upgrade and repeated import of " + choice + " preserve earlier history", () => {
       app.switchBank(bank.meta.bankId, previousVersion);
-      app.recordPracticeAnswer(q.id, ["A"], false);
+      app.recordPracticeAnswer(q.id, [other], false);
       app.recordPracticeAnswer(q.id, [choice], choice === oldKey);
       app.toggleFlag(q.id);
       const saved = app.exportBackup();
@@ -201,6 +204,43 @@ test("405 adjusts old exam scores once, including mixed versions, leaving 402 un
     assert.equal(app.correctedScore(exam, bank), adjusted);
     assert.deepEqual(exam, saved);
     assert.equal(app.correctedScore({ ...exam, gradedVersion: 7 }, bank), null);
+  }
+});
+
+test("445 removes a sole false error and corrects archived B without double counting", () => {
+  const q = isomers.id;
+  app.switchBank(bank.meta.bankId, 7);
+  app.recordPracticeAnswer(q, ["A"], false);
+  app.archiveWrong(q);
+  app.switchBank(bank.meta.bankId, bank.meta.version);
+  assert.equal(app.state().practice.records[q].lastCorrect, true);
+  assert.equal(app.state().wrongbook[q], undefined);
+  assert.ok(!app.archivedWrongIds().includes(q));
+  app.switchBank(bank.meta.bankId, 7);
+  app.recordPracticeAnswer(q, ["C"], false);
+  app.recordPracticeAnswer(q, ["B"], true);
+  app.archiveWrong(q);
+  app.switchBank(bank.meta.bankId, bank.meta.version);
+  app.switchBank(bank.meta.bankId, bank.meta.version);
+  const r = app.state().practice.records[q];
+  assert.deepEqual([r.attempts, r.correctCount, r.wrongCount, r.lastCorrect], [3, 1, 2, false]);
+  assert.ok(app.activeWrongIds().includes(q));
+  assert.equal(app.state().wrongbook[q].needsCorrection, true);
+});
+
+test("445 adjusts verified older scores, preserves originals and respects grading version", () => {
+  const questionIds = [isomers.id, acids[3].id];
+  for (const [version, choices, original, adjusted] of [
+    [7, "AD", 1, 2], [7, "BD", 2, 1], [7, "CD", 1, null],
+    [7, "AD", 0, null], [6, "AD", 0, 2], [6, "BD", 1, 1], [8, "AD", 2, null],
+  ]) {
+    const exam = { bankId: bank.meta.bankId, bankVersion: version, submittedAt: 1, total: 2,
+      questionIds, correctCount: original, answers: Object.fromEntries(questionIds.map((q, i) => [q, [choices[i]]])) };
+    const saved = structuredClone(exam);
+    assert.equal(app.correctedScore(exam, bank), adjusted);
+    assert.deepEqual(exam, saved);
+    assert.equal(app.correctedScore({ ...exam, gradedVersion: 8 }, bank), null);
+    assert.equal(app.correctedScore({ ...exam, submittedAt: null }, bank), null);
   }
 });
 

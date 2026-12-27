@@ -76,7 +76,7 @@ export function renderIssues({ app }: RouteCtx): void {
     header("遗留问题"),
     el("div", { class: "page" }, [
       el("div", { class: "banner warn" }, [
-        "第 305、389、390、405 题仅校正最近一次可核实的练习和对应错题状态，更早的练习记录保留。模拟卷保留原分，可核实的另列校正分。另有 5 题按课程官方答案更正。",
+        "第 305、389、390、405、445 题仅校正最近一次可核实的练习和对应错题状态，更早的练习记录保留。模拟卷保留原分，可核实的另列校正分。另有 5 题按课程官方答案更正。",
       ]),
       el("div", { class: "btn-row" }, [
         el("a", { class: "nav-btn", href: "#/practice/402" }, ["第 402 题按最接近值作答，判分不变"]),

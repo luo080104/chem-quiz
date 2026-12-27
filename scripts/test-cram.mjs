@@ -18,7 +18,7 @@ const mem = new Map();
 globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
 const bank = JSON.parse(readFileSync("public/questions/chem-bank.json", "utf8"));
 const target = bank.questions.find(q => q.originalNumber === 305);
-const acids = bank.questions.filter(q => [389, 390].includes(q.originalNumber));
+const acids = [389, 390, 402, 405].map(n => bank.questions.find(q => q.originalNumber === n));
 globalThis.fetch = async () => Response.json({ questions: [{ id, answer: ["B"], originalNumber: 1 }, target, ...acids] });
 await app.loadBank();
 beforeEach(() => { mem.clear(); app.reloadState(); });
@@ -109,9 +109,34 @@ test("conjugate acid formulas distinguish atom counts from ionic charges", () =>
   assert.equal(app.formatChem("Ca2+"), "Ca<sup>2+</sup>");
 });
 
-for (const [n, oldKey, key, formula] of [[389, "D", "C", "H2S"], [390, "B", "D", "NH3CH3+"]]) {
+test("402 keeps the five original options and marks the closest pH without regrading", () => {
+  const q = acids.find(item => item.originalNumber === 402);
+  const x = (Math.sqrt(0.017 ** 2 + 4 * 0.017 * 0.163) - 0.017) / 2;
+  const pH = -Math.log10(x);
+  assert.deepEqual(q.options.map(o => o.text), ["4.53", "1.28", "1.86", "6.21", "1.93"]);
+  const distance = o => Math.abs(Number(o.text) - pH);
+  assert.deepEqual(q.answer, [[...q.options].sort((a, b) => distance(a) - distance(b))[0].key]);
+  assert.equal(q.answer[0], "B");
+  assert.match(q.stem, /最接近/);
+  assert.ok(q.explanation.includes(pH.toFixed(2)));
+  assert.ok(!app.corrections.some(c => c.id === q.id));
+});
+
+test("405 uses the positive equilibrium root rather than the small-x estimate", () => {
+  const q = acids.find(item => item.originalNumber === 405);
+  const c = 0.050, k = 4.4e-4;
+  const x = (Math.sqrt(k * k + 4 * k * c) - k) / 2;
+  assert.equal(Number(x.toPrecision(2)), 0.0045);
+  assert.equal(Number(Math.sqrt(k * c).toPrecision(2)), 0.0047);
+  assert.deepEqual(q.answer, ["D"]);
+  assert.ok(q.explanation.includes(x.toFixed(6)));
+});
+
+for (const [n, oldKey, key, formula, previousVersion] of [
+  [389, "D", "C", "H2S", 5], [390, "B", "D", "NH3CH3+", 5], [405, "E", "D", "4.5 × 10⁻³", 6],
+]) {
   const q = acids.find(item => item.originalNumber === n);
-  test(n + ": conjugate acid matches the Kb table and the generated bank", () => {
+  test(n + ": corrected option matches the source and the generated bank", () => {
     const source = JSON.parse(readFileSync(q.source.answer, "utf8")).answers[q.chapterNumber];
     assert.equal(q.options.find(o => o.key === key).text, formula);
     for (const answer of [source.answer, q.answer, q.candidateAnswer]) assert.deepEqual(answer, [key]);
@@ -119,7 +144,7 @@ for (const [n, oldKey, key, formula] of [[389, "D", "C", "H2S"], [390, "B", "D",
   });
   for (const choice of [oldKey, key, "A"]) {
     test(n + ": upgrade and repeated import of " + choice + " preserve earlier history", () => {
-      app.switchBank(bank.meta.bankId, 5);
+      app.switchBank(bank.meta.bankId, previousVersion);
       app.recordPracticeAnswer(q.id, ["A"], false);
       app.recordPracticeAnswer(q.id, [choice], choice === oldKey);
       app.toggleFlag(q.id);
@@ -147,7 +172,8 @@ for (const [n, oldKey, key, formula] of [[389, "D", "C", "H2S"], [390, "B", "D",
 }
 
 test("combined corrections respect the version used for grading and verify the original score", () => {
-  const questionIds = [target, ...acids].map(q => q.id);
+  const [q389, q390] = acids;
+  const questionIds = [target, q389, q390].map(q => q.id);
   for (const [version, choices, original, adjusted] of [
     [4, "BCD", 0, 3], [4, "DDB", 3, 0], [5, "BCD", 1, 3], [5, "DDB", 2, 0],
     [5, "BCB", 2, 2], [5, "AAA", 0, null], [5, "BCD", 2, null], [6, "BCD", 3, null],
@@ -160,6 +186,21 @@ test("combined corrections respect the version used for grading and verify the o
     for (const patch of [{ mode: "legacy" }, { submittedAt: null }, { gradedVersion: 6 }, { bankId: "another" }]) {
       assert.equal(app.correctedScore({ ...exam, ...patch }, bank), null);
     }
+  }
+});
+
+test("405 adjusts old exam scores once, including mixed versions, leaving 402 unchanged", () => {
+  const questionIds = [target, ...acids].map(q => q.id);
+  for (const [version, picks, original, adjusted] of [
+    [4, "BCDBD", 1, 5], [5, "BCDBD", 2, 5], [6, "BCDBD", 4, 5],
+    [6, "BCDBE", 5, 4], [6, "BCDBA", 4, null], [7, "BCDBD", 5, null],
+  ]) {
+    const exam = { bankId: bank.meta.bankId, bankVersion: version, submittedAt: 1, total: 5,
+      questionIds, correctCount: original, answers: Object.fromEntries(questionIds.map((q, i) => [q, [picks[i]]])) };
+    const saved = structuredClone(exam);
+    assert.equal(app.correctedScore(exam, bank), adjusted);
+    assert.deepEqual(exam, saved);
+    assert.equal(app.correctedScore({ ...exam, gradedVersion: 7 }, bank), null);
   }
 });
 

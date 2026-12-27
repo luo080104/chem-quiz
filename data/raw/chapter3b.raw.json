@@ -1357,7 +1357,7 @@
     },
     {
       "originalNumber": 52,
-      "stem": "The acid-dissociation constants of sulfurous acid (H2SO3) are Ka1 = 1.7 × 10-2 and Ka2 = 6.4 × 10-8 at 25.0 °C. Calculate the pH of a 0.163 M aqueous solution of sulfurous acid.",
+      "stem": "The acid-dissociation constants of sulfurous acid (H2SO3) are Ka1 = 1.7 × 10⁻² and Ka2 = 6.4 × 10⁻⁸ at 25.0 °C. Calculate the pH of a 0.163 M aqueous solution of sulfurous acid. 【题库提示】原题没有精确匹配的选项，请选最接近的数值。",
       "options": [
         {
           "key": "A",
@@ -1435,7 +1435,7 @@
     },
     {
       "originalNumber": 55,
-      "stem": "An aqueous solution contains 0.050 M of methylamine. The concentration of hydroxide ion in this solution is ________ M. Kb for methylamine is 4.4 × 10-4.",
+      "stem": "An aqueous solution contains 0.050 M of methylamine. The concentration of hydroxide ion in this solution is ________ M. Kb for methylamine is 4.4 × 10⁻⁴.",
       "options": [
         {
           "key": "A",
@@ -1443,19 +1443,19 @@
         },
         {
           "key": "B",
-          "text": "2.2 × 10-5"
+          "text": "2.2 × 10⁻⁵"
         },
         {
           "key": "C",
-          "text": "2.9 × 10-3"
+          "text": "2.9 × 10⁻³"
         },
         {
           "key": "D",
-          "text": "4.5 × 10-3"
+          "text": "4.5 × 10⁻³"
         },
         {
           "key": "E",
-          "text": "4.7 × 10-3"
+          "text": "4.7 × 10⁻³"
         }
       ]
     },

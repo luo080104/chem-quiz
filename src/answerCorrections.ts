@@ -2,6 +2,7 @@ import type { AppState, ExamRecord } from "./store";
 import type { Bank } from "./types";
 
 export const corrections = [
+  { id: "CHEM-3B-055", version: 7, oldAnswer: "E", answer: "D", note: "第 405 题按甲胺的电离平衡方程更正为 D。" },
   { id: "CHEM-3B-039", version: 6, oldAnswer: "D", answer: "C", note: "第 389 题按原表更正为 C。" },
   { id: "CHEM-3B-040", version: 6, oldAnswer: "B", answer: "D", note: "第 390 题结合第 389 题的甲胺数据更正为 D。" },
   { id: "CHEM-3A-055", version: 5, oldAnswer: "D", answer: "B", note: "第 305 题按教材更正为 B。" },

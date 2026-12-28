@@ -797,6 +797,20 @@ sup {
   padding: 15px;
   margin: 12px 0;
 }
+.result:has(.mnemonic) { scroll-margin-top: 76px; }
+.mnemonic {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--warn);
+  background: var(--warn-bg);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.mnemonic strong {
+  display: block;
+  color: var(--warn);
+  margin-bottom: 4px;
+}
 .result.hidden {
   display: none;
 }

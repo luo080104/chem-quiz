@@ -139,7 +139,7 @@ export function renderHome({ app }: RouteCtx): void {
       el("div", { class: "main-actions" }, [
         all.length ? bigButton("新题开刷", `原题 251–500 · 已会 ${known.length} · 可练 ${pending.length} 题`,
           "seq", () => go(pending.length ? `#/drill/new/${next}` : "#/drill/known")) : null,
-        deck.length ? bigButton("直接刷透", `${deck.length} 道原题 · 每次打乱 · 只判对错`,
+        deck.length ? bigButton("直接刷透", `${deck.length} 道原题 · 随机刷 · 答错看口诀`,
           "new", () => go("#/drill/quick/0")) : null,
         bigButton(
           examTitle,

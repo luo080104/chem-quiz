@@ -1,5 +1,5 @@
 import { earnsPoint } from "../examScoring";
-import { newDeck, recallDeck, recallRound } from "../recall";
+import { newDeck, recallDeck, recallNote, recallRound } from "../recall";
 import { getBank, byId } from "../bank";
 import {
   state,
@@ -40,7 +40,7 @@ interface DrillCtx {
   showNumber?: boolean;
   onKnown?: () => void;
   mistakes?: Record<string, string[]>;
-  blind?: boolean;
+  recall?: boolean;
   extra?: HTMLElement;
 }
 
@@ -193,7 +193,7 @@ export function renderQuick({ app, parts }: RouteCtx): void {
   renderPracticeList(app, deck, idx, {
     title: "直接刷透", backHref: "#/", backLabel: "← 首页", showNumber: true,
     basePath: path, emptyHint: "当前题库没有对应原题。",
-    blind: true,
+    recall: true,
     extra: el("details", { class: "recall-jump" }, [
       el("summary", {}, ["按原题号跳转"]),
       el("div", { class: "card-grid" }, deck.map((q, i) =>
@@ -256,6 +256,12 @@ export function renderPracticeList(
   function updateSubmit(): void {
     submitBtn.classList.toggle("hidden", submitted);
     tapHint.classList.toggle("hidden", question.type === "multiple" || (submitted && idx === total - 1));
+    if (ctx?.recall) {
+      tapHint.textContent = submitted
+        ? (correct ? "" : "可重做本题，或手动进入下一题")
+        : "0.4 秒内双击同一选项提交，答错停留";
+      return;
+    }
     tapHint.textContent = submitted
       ? "已提交 · 双击同一选项只翻页，改答请点「重做本题」"
       : idx === total - 1 ? "最后一题 · 双击同一选项提交" : "0.4 秒内双击同一选项，提交并进入下一题";
@@ -274,7 +280,7 @@ export function renderPracticeList(
   }
 
   function paintAnswerOptions(chosen: string[]): void {
-    if (ctx?.blind) return;
+    if (ctx?.recall && correct !== false) return;
     for (const child of Array.from(optionList.children)) {
       const btn = child as HTMLElement;
       const key = btn.dataset.key!;
@@ -289,7 +295,7 @@ export function renderPracticeList(
   }
 
   function onOptionTap(key: string): void {
-    if (leaving) return;
+    if (leaving || (ctx?.recall && submitted)) return;
     if (question.type === "single") {
       if (taps.isDoubleTap(key)) {
         if (submitted) step(1);
@@ -322,12 +328,15 @@ export function renderPracticeList(
     refreshOptionStyles();
     renderNav();
     updateSubmit();
-    // 双点确认后对错都翻页，手动提交时仍可停下看错题解析。
-    if ((advance || (correct === true && !ctx?.blind)) && idx < total - 1) {
+    // 直接刷透答错时，双击也要停下看解析。
+    if (ctx?.recall && correct === false) {
+      resultBox.scrollIntoView({ block: "start" });
+    }
+    if ((correct === true || (advance && !ctx?.recall)) && idx < total - 1) {
       nextTimer = window.setTimeout(() => {
         if (leaving || !resultBox.isConnected) return;
         step(1);
-      }, advance ? 450 : 900);
+      }, ctx?.recall ? 300 : advance ? 450 : 900);
     }
   }
 
@@ -335,11 +344,12 @@ export function renderPracticeList(
     const q = question;
     resultBox.replaceChildren();
     resultBox.classList.remove("hidden", "ok", "bad", "pending");
-    if (ctx?.blind) {
-      resultBox.classList.add(correct === null ? "pending" : correct ? "ok" : "bad");
-      resultBox.append(el("div", { class: "result-title" }, [
-        correct === null ? "未判分" : correct ? "✓ 答对" : "✗ 答错",
-      ]));
+    const note = ctx?.recall && correct === false ? recallNote(q.originalNumber) : undefined;
+    if (ctx?.recall && correct === true) {
+      const last = idx === total - 1;
+      resultBox.classList.add("ok");
+      resultBox.append(el("div", { class: "result-title" }, [last ? "✓ 答对 · 已到最后一题" : "✓ 答对"]));
+      if (!last) return;
     } else if (correct === null) {
       resultBox.classList.add("pending");
       resultBox.append(
@@ -359,10 +369,15 @@ export function renderPracticeList(
         richBlock(q.explanation || "（暂无解析）", "explain")
       );
     }
-    if (!ctx?.blind && ctx?.originalChoice) {
+    if (note) {
+      resultBox.append(el("div", { class: "mnemonic" }, [
+        el("strong", {}, [`笔记 ${note.number} · 口诀`]), note.text,
+      ]));
+    }
+    if (ctx?.originalChoice) {
       resultBox.append(el("div", { class: "muted small" }, [`本轮错选：${ctx.originalChoice.join(" ")}`]));
     }
-    const study = ctx?.blind ? null : studyBlock(q);
+    const study = ctx?.recall && correct ? null : studyBlock(q);
     if (study) resultBox.append(study);
     const flagBtn = el(
       "button",
@@ -391,6 +406,7 @@ export function renderPracticeList(
             resultBox.classList.add("hidden");
             resultBox.replaceChildren();
             clearAnswerPaint();
+            if (ctx?.recall) window.scrollTo(0, 0);
             updateSubmit();
             refreshOptionStyles();
             renderNav();
@@ -399,7 +415,7 @@ export function renderPracticeList(
         ["重做本题"]
       )
     );
-    if (!ctx?.blind) resultBox.append(
+    if (!ctx?.recall || !correct) resultBox.append(
       el("div", { class: "src muted small" }, [
         `题目来源：${q.source.question}　|　答案来源：${q.source.answer || "无"}　|　状态：${statusLabel(q.reviewStatus)}`,
       ])

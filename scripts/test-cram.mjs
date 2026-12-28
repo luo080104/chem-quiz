@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 // Bundle the same TS modules as the app, including Vite's base URL substitution.
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/store"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, recallRound, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
+    contents: 'export * from "./src/store"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, recallRound, recallNote, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
     resolveDir: process.cwd(),
   },
   bundle: true, format: "esm", write: false,
@@ -380,6 +380,18 @@ test("the handwritten recall list resolves to unique new questions in note order
     assert.ok(question.originalNumber > 250 && question.originalNumber <= 500);
     assert.equal(question, bank.questions[question.originalNumber - 1]);
   }
+});
+
+test("each shuffled question maps to its handwritten note and a bank explanation", () => {
+  const { deck } = app.recallRound(app.recallDeck(bank.questions), 42);
+  const notes = deck.map(q => app.recallNote(q.originalNumber));
+  assert.equal(new Set(notes.map(n => n.number)).size, 25);
+  assert.ok(notes.every((n, i) => n.text.trim() && deck[i].explanation.trim()));
+  assert.match(app.recallNote(333).text, /频率因子/);
+  assert.match(app.recallNote(374).text, /H⁺/);
+  assert.match(app.recallNote(441).text, /chloride/);
+  assert.match(app.recallNote(487).text, /96.5/);
+  assert.equal(app.recallNote(251), undefined);
 });
 
 test("recall shuffles the same 39 questions once per round, including when a seed repeats", () => {

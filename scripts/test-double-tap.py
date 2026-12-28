@@ -34,6 +34,14 @@ class DoubleTap(unittest.TestCase):
     def question(self, n):
         expect(self.p.locator(".q-no")).to_contain_text(f"第 {n} /", timeout=2500)
 
+    def double_tap(self, option):
+        # Resolve the target before both taps so layout checks do not consume the 400 ms window.
+        option.scroll_into_view_if_needed()
+        box = option.bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        self.p.touchscreen.tap(x, y)
+        self.p.touchscreen.tap(x, y)
+
     def test_practice(self):
         self.p.goto(BASE + "#/practice/1")
         self.options.first.wait_for()
@@ -47,15 +55,15 @@ class DoubleTap(unittest.TestCase):
         wrong.tap()
         expect(self.p.locator(".result")).to_be_hidden()
         self.question(1)
-        wrong.tap()
+        self.p.wait_for_timeout(550)
+        self.double_tap(wrong)
         self.question(2)
         before = self.state()
         self.assertIn(qid, before["wrongbook"])
         self.assertEqual(before["practice"]["records"][qid]["attempts"], 1)
         self.p.get_by_text("← 上一题", exact=True).tap()
         self.question(1)
-        wrong.tap()
-        wrong.tap()
+        self.double_tap(wrong)
         self.question(2)
         self.assertEqual(self.state()["practice"]["records"][qid], before["practice"]["records"][qid])
 
@@ -69,7 +77,8 @@ class DoubleTap(unittest.TestCase):
         self.p.wait_for_timeout(550)
         self.options.nth(1).tap()
         self.question(1)
-        self.options.nth(1).tap()
+        self.p.wait_for_timeout(550)
+        self.double_tap(self.options.nth(1))
         self.question(2)
         self.p.reload()
         self.options.first.wait_for()
@@ -80,8 +89,7 @@ class DoubleTap(unittest.TestCase):
         self.p.get_by_text("答题卡", exact=True).first.tap()
         expect(self.p.locator(".cell.answered")).to_have_count(1)
         self.p.locator(".cell").last.tap()
-        self.options.first.tap()
-        self.options.first.tap()
+        self.double_tap(self.options.first)
         self.question(exam["total"])
         saved = self.state()["exams"][0]
         self.assertIsNone(saved["submittedAt"])
@@ -121,13 +129,12 @@ class DoubleTap(unittest.TestCase):
 
     def test_recall_correct_advances_wrong_stays(self):
         p = self.p
-        p.goto(BASE + "#/drill/quick/0/42")
+        p.goto(BASE + "#/drill/quick/0/42768")
         expect(p.locator(".badge.neutral")).to_have_text("原题 #433")
 
         def double(key):
             option = p.locator(f".option[data-key={key}]")
-            option.tap()
-            option.tap()
+            self.double_tap(option)
 
         double("A")
         p.wait_for_timeout(1000)
@@ -148,12 +155,12 @@ class DoubleTap(unittest.TestCase):
         p.get_by_text("提交答案", exact=True).tap()
         self.question(3)
         expect(p.locator(".mnemonic,.explain")).to_have_count(0)
-        p.goto(BASE + "#/drill/quick/38/42")
-        self.question(39)
+        p.goto(BASE + "#/drill/quick/37/42768")
+        self.question(38)
         double("A")
         expect(p.locator(".result-title")).to_contain_text("答对")
         p.wait_for_timeout(600)
-        self.question(39)
+        self.question(38)
         expect(p.locator(".mnemonic,.explain")).to_have_count(0)
 
     def test_recall_shuffle(self):
@@ -164,9 +171,11 @@ class DoubleTap(unittest.TestCase):
             p.get_by_text("直接刷透", exact=True).tap()
             self.question(1)
             cells = p.locator(".recall-jump .cell")
-            expect(cells).to_have_count(39)
+            expect(cells).to_have_count(38)
             order = cells.all_text_contents()
-            self.assertEqual(len(set(order)), 39)
+            self.assertEqual(len(set(order)), 38)
+            self.assertNotIn("264", order)
+            self.assertIn("487", order)
             if orders:
                 self.assertCountEqual(order, orders[-1])
                 self.assertNotEqual(order[0], orders[-1][0])

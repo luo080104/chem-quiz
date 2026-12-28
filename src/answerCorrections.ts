@@ -1,3 +1,4 @@
+import { isSelfAssessed } from "./examScoring";
 import type { AppState, ExamRecord } from "./store";
 import type { Bank } from "./types";
 
@@ -62,6 +63,7 @@ export function correctedScore(exam: ExamRecord, bank: Bank): number | null {
   let affected = false;
   let delta = 0;
   for (const { id, oldAnswer, answer } of changes) {
+    if (isSelfAssessed(exam, id)) continue;
     const pick = exam.answers[id] ?? [];
     if (!Array.isArray(pick) || pick.length > 1) return null;
     if (pick[0] === answer || pick[0] === oldAnswer) {
@@ -76,6 +78,7 @@ export function correctedScore(exam: ExamRecord, bank: Bank): number | null {
   for (const id of exam.questionIds) {
     const key = keys.get(id);
     if (!key?.length) return null;
+    if (isSelfAssessed(exam, id)) { score++; continue; }
     const pick = exam.answers[id] || [];
     if (!Array.isArray(pick)) return null;
     if (pick.length === key.length && key.every(k => pick.includes(k))) score++;

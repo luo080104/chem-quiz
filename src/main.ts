@@ -3,7 +3,7 @@ import { loadBank, bindBankVersion } from "./bank";
 import { el } from "./ui";
 import { renderHome } from "./views/home";
 import { renderRound } from "./views/round";
-import { renderPractice, renderDrillWrong, renderDrillFlag, renderDrillExamWrong, renderDrillCram, renderDrillNew } from "./views/practice";
+import { renderPractice, renderDrillWrong, renderDrillFlag, renderDrillExamWrong, renderDrillCram, renderDrillNew, renderKnown, renderQuick } from "./views/practice";
 import { renderCram } from "./views/cram";
 import { renderExam, renderExamResult } from "./views/exam";
 import { renderWrongbook } from "./views/wrongbook";
@@ -38,12 +38,14 @@ type View = (ctx: RouteCtx) => void | Promise<void>;
 
 const routes: Array<[RegExp, View]> = [
   [/^$/, (c) => renderHome(c)],
-  [/^round\/[^/]+(?:\/(?:rest|wrong)\/\d+)?$/, renderRound],
+  [/^round\/[^/]+(?:\/(?:rest|replay|wrong)\/\d+)?$/, renderRound],
   [/^practice(?:\/(\d+))?$/, (c) => renderPractice(c)],
   [/^drill\/wrong\/(\d+)$/, (c) => renderDrillWrong(c)],
   [/^drill\/flag\/(\d+)$/, (c) => renderDrillFlag(c)],
   [/^drill\/examwrong\/[^/]+\/\d+$/, (c) => renderDrillExamWrong(c)],
   [/^drill\/cram\/\d+$/, (c) => renderDrillCram(c)],
+  [/^drill\/known$/, renderKnown],
+  [/^drill\/quick\/\d+$/, renderQuick],
   [/^drill\/new\/\d+$/, (c) => renderDrillNew(c)],
   [/^cram$/, (c) => renderCram(c)],
   [/^exam$/, (c) => renderExam(c)],

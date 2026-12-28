@@ -1,6 +1,9 @@
+import { earnsPoint } from "../examScoring";
+import { newDeck, recallDeck } from "../recall";
 import { getBank, byId } from "../bank";
 import {
   state,
+  reloadState,
   persist,
   recordPracticeAnswer,
   toggleFlag,
@@ -35,6 +38,10 @@ interface DrillCtx {
   firstAnswers?: Record<string, string[]>;
   originalChoice?: string[];
   showNumber?: boolean;
+  onKnown?: () => void;
+  mistakes?: Record<string, string[]>;
+  hint?: HTMLDetailsElement;
+  extra?: HTMLElement;
 }
 
 function header(title: string, backHref = "#/", backLabel = "← 首页"): HTMLElement {
@@ -114,10 +121,7 @@ export function renderDrillExamWrong({ app, parts }: RouteCtx): void {
   const list = exam.questionIds
     .map((id) => byId(id))
     .filter((q): q is Question => !!q)
-    .filter((q) => {
-      const chosen = exam.answers[q.id] || [];
-      return q.answer.length > 0 && !sameSet(chosen, q.answer);
-    });
+    .filter((q) => q.answer.length > 0 && !earnsPoint(exam, q));
   const idx = parts[3] ? Number(parts[3]) : 0;
   renderPracticeList(app, list, idx, {
     title: "本次模拟错题",
@@ -128,18 +132,72 @@ export function renderDrillExamWrong({ app, parts }: RouteCtx): void {
   });
 }
 
-/** Drill the newly imported chapters (3b equilibrium + 4 electrochemistry). */
-export function renderDrillNew({ app, parts }: RouteCtx): void {
-  const list = getBank().questions.filter(
-    (q) => q.label === "chapter3a" || q.label === "chapter3b" || q.label === "chapter4"
-  );
-  const idx = parts[2] ? Number(parts[2]) : 0;
-  renderPracticeList(app, list, idx, {
-    title: "新题开刷",
-    backHref: "#/",
-    backLabel: "← 首页",
-    basePath: (i) => `#/drill/new/${i}`,
-    emptyHint: "新题还没导入。",
+export function renderKnown({ app }: RouteCtx): void {
+  const practice = reloadState().practice;
+  const { all, known, pending } = newDeck(getBank().questions, practice.newKnown);
+  app.replaceChildren(header("已会题目"), el("div", { class: "page" }, [
+    el("h2", {}, [`已会 ${known.length} / ${all.length}`]),
+    el("p", { class: "muted" }, ["点原题号可撤销已会，并回到该题。标记只影响新题开刷，不改变正确率和模拟抽题。"]),
+    el("div", { class: "card-grid" }, known.map(q => el("button", {
+      class: "cell answered", onClick: () => {
+        practice.newKnown = known.filter(k => k !== q).map(k => k.id);
+        persist();
+        go(`#/drill/new/${all.indexOf(q)}`);
+      },
+    }, [String(q.originalNumber)]))),
+    pending.length ? el("a", { class: "nav-btn", href: "#/drill/new/0" }, ["从头刷未标记的题"]) : null,
+  ]));
+}
+
+export function renderDrillNew(ctx: RouteCtx): void {
+  const { app, parts } = ctx;
+  const practice = reloadState().practice;
+  const { all, known, pending } = newDeck(getBank().questions, practice.newKnown);
+  if (!pending.length) return renderKnown(ctx);
+  // URLs keep the original position even as the visible list shrinks.
+  const start = all[Number(parts[2])] ?? all[0];
+  const idx = Math.max(0, pending.findIndex(q => q.originalNumber >= start.originalNumber));
+  const path = (i: number) => `#/drill/new/${all.indexOf(pending[i])}`;
+  practice.newCursor = pending[idx].id;
+  persist();
+  renderPracticeList(app, pending, idx, {
+    title: "新题开刷", backHref: "#/", backLabel: "← 首页", showNumber: true,
+    basePath: path, emptyHint: "新题还没导入。",
+    onKnown: () => {
+      practice.newKnown = [...known, pending[idx]].map(q => q.id);
+      practice.newCursor = pending[idx + 1]?.id;
+      persist();
+      go(idx + 1 < pending.length ? path(idx + 1) : "#/drill/known");
+    },
+    extra: el("div", { class: "study-tools" }, [
+      el("span", { class: "muted small" }, ["已会题以后跳过，不计对错。"]),
+      known.length ? el("a", { class: "nav-btn ghost", href: "#/drill/known" }, [`已会 ${known.length} · 撤销`]) : null,
+      idx > 0 ? el("a", { class: "nav-btn ghost", href: path(0) }, ["从头刷"]) : null,
+    ]),
+  });
+}
+
+export function renderQuick({ app, parts }: RouteCtx): void {
+  const deck = recallDeck(getBank().questions);
+  const idx = Math.min(Number(parts[2]), deck.length - 1);
+  const path = (i: number) => `#/drill/quick/${i}`;
+  if (deck[idx]) {
+    reloadState().practice.quickCursor = deck[idx].question.id;
+    persist();
+  }
+  renderPracticeList(app, deck.map(e => e.question), idx, {
+    title: "直接刷透", backHref: "#/", backLabel: "← 首页", showNumber: true,
+    basePath: path, emptyHint: "当前题库没有对应原题。",
+    hint: deck[idx] && el("details", { class: "recall-hint" }, [
+      el("summary", {}, [`笔记 ${deck[idx].note} / 25 · 查看速记`]),
+      el("div", {}, [deck[idx].hint]),
+    ]),
+    extra: el("details", { class: "recall-hint" }, [
+      el("summary", {}, ["按笔记顺序跳题 · 点原题号重刷"]),
+      el("div", { class: "card-grid" }, deck.map((e, i) =>
+        el("button", { class: i === idx ? "cell current" : "cell", onClick: () => go(path(i)) },
+          [String(e.question.originalNumber)]))),
+    ]),
   });
 }
 
@@ -253,6 +311,8 @@ export function renderPracticeList(
     const chosen = selectedArr();
     correct = question.answer.length === 0 ? null : sameSet(chosen, question.answer);
     if (ctx?.firstAnswers) ctx.firstAnswers[question.id] ??= chosen.slice();
+    if (ctx?.mistakes && correct === false) ctx.mistakes[question.id] ??= chosen.slice();
+    if (ctx?.hint) ctx.hint.open = true;
     recordPracticeAnswer(question.id, chosen, correct);
     sfx(correct === true ? "correct" : correct === false ? "wrong" : "tap");
     renderResult(chosen);
@@ -261,7 +321,7 @@ export function renderPracticeList(
     renderNav();
     updateSubmit();
     // 双点确认后对错都翻页，手动提交时仍可停下看错题解析。
-    if ((advance || correct === true) && idx < total - 1) {
+    if ((advance || (correct === true && !ctx?.hint)) && idx < total - 1) {
       nextTimer = window.setTimeout(() => {
         if (leaving || !resultBox.isConnected) return;
         step(1);
@@ -293,7 +353,7 @@ export function renderPracticeList(
       );
     }
     if (ctx?.originalChoice) {
-      resultBox.append(el("div", { class: "muted small" }, [`本轮首次选择：${ctx.originalChoice.join(" ")}`]));
+      resultBox.append(el("div", { class: "muted small" }, [`本轮错选：${ctx.originalChoice.join(" ")}`]));
     }
     const study = studyBlock(q);
     if (study) resultBox.append(study);
@@ -318,6 +378,7 @@ export function renderPracticeList(
             window.clearTimeout(nextTimer);
             taps.reset();
             leaving = false;
+            if (ctx?.hint) ctx.hint.open = false;
             submitted = false;
             correct = null;
             selected.clear();
@@ -410,12 +471,17 @@ export function renderPracticeList(
       ctx ? ctx.backLabel : "← 首页"
     ),
     el("div", { class: "page" }, [
-      el("div", { class: "qmeta" }, [
+      el("div", { class: ctx?.onKnown ? "qmeta with-known" : "qmeta" }, [
         el("span", { class: "q-no" }, [`第 ${idx + 1} / ${total} 题`]),
         el("span", { class: "badge neutral" }, [
           ctx?.showNumber ? `原题 #${question.originalNumber}` : ctx?.title ?? String(question.label || "").replace("chapter", "Ch."),
         ]),
-        el("span", { class: `badge ${question.reviewStatus}` }, [statusLabel(question.reviewStatus)]),
+        ctx?.onKnown ? el("button", { class: "known-btn", onClick: () => {
+          if (leaving) return;
+          leaving = true;
+          window.clearTimeout(nextTimer);
+          ctx.onKnown?.();
+        } }, ["本题已会"]) : el("span", { class: `badge ${question.reviewStatus}` }, [statusLabel(question.reviewStatus)]),
       ]),
       el("div", { class: "bar" }, [
         el("div", { class: "bar-fill", style: `width:${pct(idx + 1, total)}%` }),
@@ -424,11 +490,13 @@ export function renderPracticeList(
       optionList,
       tapHint,
       el("div", { class: "practice-controls" }, [submitBtn]),
+      ctx?.hint,
       resultBox,
       navEl,
+      ctx?.extra,
       ctx ? null : el("div", { class: "jump" }, [el("span", { class: "muted small" }, ["题号跳转："]), jumpInput, jumpBtn]),
       chapterJump,
-      el("div", { class: "muted small" }, [
+      ctx?.extra ? null : el("div", { class: "muted small" }, [
         ctx
           ? "回测中的每题都可提交、看解析、并可“标记不懂”。"
           : `上次练习：${fmtDateTime(state().practice.updatedAt)}（进度按已提交的不同题数计算）`,

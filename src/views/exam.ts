@@ -1,8 +1,9 @@
+import { earnsPoint, isSelfAssessed, selfCount, setSelfAssessed } from "../examScoring";
 import { getBank, byId, scorableQuestions } from "../bank";
 import { correctedScore } from "../answerCorrections";
 import { oldQuestions, legacyRound } from "../legacy";
 import { state, persist, uid, sampleIds, nowMs, reloadState, examMode, type ExamRecord } from "../store";
-import { el, go, rich, richBlock, richStem, createOptionTaps, optionContent, studyBlock, fmtDuration, fmtDateTime, sameSet } from "../ui";
+import { el, go, rich, richBlock, richStem, createOptionTaps, optionContent, studyBlock, fmtDuration, fmtDateTime } from "../ui";
 import { statusLabel, type Question } from "../types";
 import type { RouteCtx, } from "../main";
 
@@ -63,7 +64,8 @@ function renderExamStart(app: HTMLElement, mode: "legacy" | "current"): void {
         el("li", {}, ["正计时显示用时，不设倒计时、不自动交卷"]),
         el("li", {}, ["交卷前不显示正确答案与解析"]),
         el("li", {}, ["刷新会恢复同一套卷、已答内容与计时"]),
-        el("li", {}, ["未答记 0 分，不倒扣；暂无及格线"]),
+        mode === "current" ? el("li", {}, ["点本题已会直接得 1 分，单列自评题数。交卷前可在答题卡中撤销。"]) : null,
+        el("li", {}, ["未答记 0 分，不倒扣"]),
       ]),
       el(
         "button",
@@ -154,6 +156,13 @@ function renderExamRunning(app: HTMLElement, exam: ExamRecord): void {
 
   function toggle(qid: string, key: string, type: string): void {
     if (!refreshDraft()) return;
+    if (isSelfAssessed(exam, qid)) {
+      setSelfAssessed(exam, qid, false);
+      saveAnswer(qid, [key]);
+      renderQuestion();
+      if (type === "single") taps.isDoubleTap(key);
+      return;
+    }
     const cur = new Set(exam.answers[qid] || []);
     if (type === "multiple") {
       if (cur.has(key)) cur.delete(key);
@@ -184,6 +193,16 @@ function renderExamRunning(app: HTMLElement, exam: ExamRecord): void {
     }
   }
 
+  function toggleKnown(id: string, on: boolean): void {
+    if (!refreshDraft()) return;
+    setSelfAssessed(exam, id, on);
+    if (on && cursor < qs.length - 1) cursor++;
+    exam.cursor = cursor;
+    persist();
+    renderQuestion();
+    window.scrollTo(0, 0);
+  }
+
   function renderQuestion(): void {
     taps.reset();
     if (!refreshDraft()) return;
@@ -192,7 +211,8 @@ function renderExamRunning(app: HTMLElement, exam: ExamRecord): void {
       exam.cursor = cursor;
       persist();
     }
-    const chosen = new Set(exam.answers[q.id] || []);
+    const self = isSelfAssessed(exam, q.id);
+    const chosen = new Set(self ? [] : exam.answers[q.id] || []);
     const opts = el("div", { class: "options" });
     for (const opt of q.options) {
       opts.append(
@@ -204,14 +224,18 @@ function renderExamRunning(app: HTMLElement, exam: ExamRecord): void {
       );
     }
     qBox.replaceChildren(
-      el("div", { class: "qmeta" }, [
+      el("div", { class: examMode(exam) === "current" ? "qmeta with-known" : "qmeta" }, [
         el("span", { class: "q-no" }, [`第 ${cursor + 1} / ${qs.length} 题`]),
         el("span", { class: "badge neutral" }, [q.type === "multiple" ? "多选" : "单选"]),
+        examMode(exam) === "current" ? el("button", {
+          class: "known-btn", onClick: () => toggleKnown(q.id, !self),
+        }, [self ? "撤销已会" : "本题已会"]) : null,
       ]),
       el("div", { class: "bar" }, [
         el("div", { class: "bar-fill", style: `width:${Math.round(((cursor + 1) / qs.length) * 100)}%` }),
       ]),
       el("div", { class: "stem" }, [richStem(q.stem, q.stemImages, true)]),
+      self ? el("div", { class: "banner" }, ["已会 · 自评 1 分。重新选择将按实际答案判分。"]) : "",
       opts
     );
     if (q.type === "single") {
@@ -237,24 +261,27 @@ function renderExamRunning(app: HTMLElement, exam: ExamRecord): void {
     cardGrid.replaceChildren();
     let answeredCount = 0;
     qs.forEach((q, i) => {
-      const answered = (exam.answers[q.id] || []).length > 0;
+      const self = isSelfAssessed(exam, q.id);
+      const answered = self || (exam.answers[q.id] || []).length > 0;
       if (answered) answeredCount++;
       cardGrid.append(
         el(
           "button",
-          { class: `cell${answered ? " answered" : " unanswered"}${i === cursor ? " current" : ""}`, onClick: () => { cursor = i; cardOverlay.classList.add("hidden"); renderQuestion(); } },
+          { class: `cell${self ? " self-mark" : answered ? " answered" : " unanswered"}${i === cursor ? " current" : ""}`, onClick: () => { cursor = i; cardOverlay.classList.add("hidden"); renderQuestion(); } },
           [String(i + 1)]
         )
       );
     });
     cardCount.textContent = `已答 ${answeredCount} / ${qs.length}，未答 ${qs.length - answeredCount}。绿色=已答，斜纹=未答，蓝色边框=当前题。`;
+    if (selfCount(exam)) cardCount.textContent += `紫色为自评 ${selfCount(exam)} 题，点题号可撤销。`;
   }
 
   function submit(): void {
     if (!refreshDraft()) return;
-    const unanswered = qs.filter((q) => !(exam.answers[q.id] || []).length).length;
+    const unanswered = qs.filter((q) => !isSelfAssessed(exam, q.id) && !(exam.answers[q.id] || []).length).length;
     const msg = unanswered > 0 ? `还有 ${unanswered} 题未答，确定交卷？` : "确定交卷？";
-    if (!window.confirm(msg)) return;
+    const count = selfCount(exam);
+    if (!window.confirm(count ? `含 ${count} 道已会自评题，每题计 1 分。${msg}` : msg)) return;
     doSubmit(exam, qs);
   }
 
@@ -292,8 +319,7 @@ function renderExamRunning(app: HTMLElement, exam: ExamRecord): void {
 function doSubmit(exam: ExamRecord, qs: Question[]): void {
   let correct = 0;
   for (const q of qs) {
-    const chosen = exam.answers[q.id] || [];
-    if (q.answer.length && sameSet(chosen, q.answer)) correct++;
+    if (earnsPoint(exam, q)) correct++;
   }
   exam.submittedAt = nowMs();
   exam.elapsedMs = exam.submittedAt - exam.startedAt;
@@ -323,7 +349,8 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
   qs.forEach((q, i) => {
     const chosen = exam.answers[q.id] || [];
     const scorable = q.answer.length > 0;
-    const ok = scorable && sameSet(chosen, q.answer);
+    const self = isSelfAssessed(exam, q.id);
+    const ok = earnsPoint(exam, q);
     if (scorable && !ok) wrongCount++;
     items.push(
       el("div", { class: `review-item ${scorable ? (ok ? "ok" : "bad") : "pending"}` }, [
@@ -331,7 +358,7 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
           el("span", { class: "q-no" }, [`第 ${i + 1} 题`]),
           el("span", { class: `badge ${q.reviewStatus}` }, [statusLabel(q.reviewStatus)]),
           scorable
-            ? el("span", { class: `tag ${ok ? "ok" : "bad"}` }, [ok ? "答对" : "答错"])
+            ? el("span", { class: `tag ${ok ? "ok" : "bad"}` }, [self ? "已会 +1" : ok ? "答对" : "答错"])
             : el("span", { class: "tag pending" }, ["待核"]),
         ]),
         el("div", { class: "stem small" }, [richStem(q.stem, q.stemImages, true)]),
@@ -340,7 +367,7 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
               el("span", { class: "muted" }, ["正确答案："]),
               rich(q.answer.join(" "), "ans"),
               el("span", { class: "muted" }, ["　你的选择："]),
-              rich(chosen.join(" ") || "（未答）"),
+              rich(self ? "本题已会（自评）" : chosen.join(" ") || "（未答）"),
             ])
           : el("div", { class: "muted" }, ["（此题为图片选项，待补图后判分）"]),
         richBlock(q.explanation || "（暂无解析）", "explain small"),
@@ -355,6 +382,7 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
       el("div", { class: "score-card" }, [
         adjusted !== null ? el("div", { class: "muted small" }, ["原卷得分"]) : null,
         el("div", { class: "score-num" }, [`${exam.correctCount ?? 0} / ${exam.total}`]),
+        selfCount(exam) ? el("div", {}, [`实答得分 ${(exam.correctCount ?? 0) - selfCount(exam)} · 自评 ${selfCount(exam)} 题`]) : null,
         adjusted !== null ? el("div", { class: "strong" }, [
           `校正分 ${adjusted} / ${exam.total}（按更正后的答案计算）`,
         ]) : null,
@@ -372,7 +400,7 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
           ])
         : null,
       !bankChanged && legacyRound(getBank().questions, exam)
-        ? el("a", { class: "nav-btn", href: `#/round/${exam.id}` }, ["剩余老题 · 老题新知"])
+        ? el("a", { class: "nav-btn", href: `#/round/${exam.id}` }, ["剩余老题 · 剩余老题2 · 老题新知"])
         : null,
       el("div", { class: "btn-row" }, [
         el("a", { class: "nav-btn", href: "#/" }, ["返回首页"]),

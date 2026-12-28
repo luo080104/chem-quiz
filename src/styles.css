@@ -412,6 +412,60 @@ h2 {
 }
 
 /* ---------- question ---------- */
+.known-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ok);
+  border-radius: var(--radius);
+  color: var(--ok);
+  background: var(--ok-bg);
+  font-size: 16px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.known-btn:active { transform: scale(.96); }
+.study-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.recall-hint {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 0 12px;
+  margin: 12px 0;
+  line-height: 1.65;
+}
+.recall-hint summary {
+  color: var(--neon);
+  padding: 10px 0;
+  cursor: pointer;
+}
+.recall-hint[open] { padding-bottom: 10px; }
+.cell.self-mark {
+  color: var(--neon-3);
+  background: rgba(167,139,250,.18);
+  border-color: var(--neon-3);
+}
+.qmeta.with-known {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+}
+.qmeta.with-known .q-no {
+  font-family: inherit;
+  letter-spacing: 0;
+}
+@media (max-width: 480px) {
+  .practice-nav .nav-pos { font: bold 13px Consolas, monospace; }
+  .practice-nav .nav-btn { padding-inline: 8px; }
+}
+@media (max-width: 370px) {
+  .qmeta.with-known { gap: 4px; }
+  .qmeta .known-btn { padding: 0 8px; }
+  .qmeta.with-known .q-no { font-size: 13px; }
+}
 .qmeta {
   display: flex;
   align-items: center;

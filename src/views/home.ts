@@ -1,3 +1,5 @@
+import { selfCount } from "../examScoring";
+import { newDeck, recallDeck } from "../recall";
 import { getBank } from "../bank";
 import { correctedScore } from "../answerCorrections";
 import { state, practicedQuestionIds, activeWrongIds, flaggedQuestionIds, examMode } from "../store";
@@ -45,15 +47,11 @@ export function renderHome({ app }: RouteCtx): void {
       : null;
 
   const sampleSize = Math.min(100, bank.questions.filter((q) => q.answer.length).length);
-  const newCount = bank.questions.filter(
-    (q) => q.label === "chapter3a" || q.label === "chapter3b" || q.label === "chapter4"
-  ).length;
-  const seqTitle = total >= 250 ? `顺序刷 ${total} 题` : `顺序刷题（${total} 题）`;
-  const lastPos = Math.min(state().practice.lastIndex + 1, total);
-  const seqSub =
-    practiced > 0 && lastPos > 0
-      ? `上次刷到第 ${lastPos} 题 · 点此继续（共 ${total} 题）`
-      : `按原题号顺序练习（共 ${total} 题）`;
+  const practice = state().practice;
+  const { all, pending, known } = newDeck(bank.questions, practice.newKnown);
+  const next = Math.max(0, all.findIndex(q => q.id === practice.newCursor));
+  const deck = recallDeck(bank.questions);
+  const quick = Math.max(0, deck.findIndex(e => e.question.id === practice.quickCursor));
   const examTitle = total >= 250 && sampleSize >= 100 ? "仿真模拟 100 题" : `仿真模拟（${sampleSize} 题）`;
 
   const practicedSet = new Set(practicedQuestionIds());
@@ -96,6 +94,7 @@ export function renderHome({ app }: RouteCtx): void {
           `#/exam/result/${lastExam.id}`,
           adjusted === null ? "最近模拟（点击查看）" : "最近模拟（原卷）",
           `${lastExam.correctCount ?? 0} / ${lastExam.total}`,
+          (selfCount(lastExam) ? `含自评 ${selfCount(lastExam)} 题 · ` : "") +
           (adjusted === null ? "" : `校正分 ${adjusted} · `) +
             `用时 ${fmtDuration(lastExam.elapsedMs)} · ${fmtDateTime(lastExam.submittedAt)}`
         )
@@ -139,28 +138,23 @@ export function renderHome({ app }: RouteCtx): void {
           )
         : null,
       el("div", { class: "main-actions" }, [
-        bigButton(seqTitle, seqSub, "seq", () => go("#/practice")),
+        all.length ? bigButton("新题开刷", `原题 251–500 · 已会 ${known.length} · 可练 ${pending.length} 题`,
+          "seq", () => go(pending.length ? `#/drill/new/${next}` : "#/drill/known")) : null,
+        deck.length ? bigButton("直接刷透", `25 条速记 · ${deck.length} 道原题 · 点开看提示`,
+          "new", () => go(`#/drill/quick/${quick}`)) : null,
         bigButton(
           examTitle,
-          `随机无放回抽题 · 正计时（本次抽 ${sampleSize} 题）`,
+          `全库抽 ${sampleSize} 题 · 本题已会按 1 分计`,
           "exam",
           () => go("#/exam")
         ),
         bigButton(
           "老题重刷",
-          "只从原 250 题（1a/1b/2）抽 100 题 · 正计时",
+          "原 250 抽 100 · 交卷后可分两组重练",
           "legacy",
           () => go("#/exam/legacy")
         ),
         ...roundButtons(lastLegacy),
-        newCount > 0
-          ? bigButton(
-              "新题开刷",
-              `Chapter 3a 动力学 + 3b 平衡 + 4 电化学（共 ${newCount} 题）`,
-              "new",
-              () => go("#/drill/new/0")
-            )
-          : null,
       ]),
       progressBlock,
       ...chapterRows,

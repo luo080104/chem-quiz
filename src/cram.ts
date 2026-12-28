@@ -1,3 +1,4 @@
+import { earnsPoint } from "./examScoring";
 import { getBank, byId } from "./bank";
 import { activeWrongIds, state } from "./store";
 import type { Question } from "./types";
@@ -30,9 +31,6 @@ function uniq(ids: string[]): string[] {
   return out;
 }
 
-const setEq = (a: string[], b: string[]) =>
-  a.length === b.length && a.every((x) => b.includes(x)) && b.every((x) => a.includes(x));
-
 /**
  * Focused crash-review list from on-device records:
  *   sim wrong (by frequency) > wrongbook (not yet corrected) > flagged > never correct.
@@ -51,8 +49,7 @@ export function buildCram(): CramResult {
     for (const qid of e.questionIds) {
       const q = byId(qid);
       if (!q || !q.answer.length) continue;
-      const chosen = e.answers[qid] || [];
-      if (!setEq(chosen, q.answer)) simCount.set(qid, (simCount.get(qid) || 0) + 1);
+      if (!earnsPoint(e, q)) simCount.set(qid, (simCount.get(qid) || 0) + 1);
     }
   }
 

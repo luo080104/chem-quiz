@@ -17,10 +17,15 @@ export function legacyRound(questions: Question[], exam?: ExamRecord) {
   const answers = exam.remainingAnswers || {};
   const missed = (q: Question, chosen?: string[]) =>
     Boolean(chosen?.length && q.answer.length && !sameSet(chosen, q.answer));
-  const originalWrong = exam.questionIds.map(id => bank.get(id)!).filter(q => missed(q, exam.answers[q.id]));
+  const replay = exam.questionIds.map(id => bank.get(id)!);
+  const originalWrong = replay.filter(q => missed(q, exam.answers[q.id]));
   const additionalWrong = remaining.filter(q => missed(q, answers[q.id]));
-  const wrong = [...originalWrong, ...additionalWrong];
+  const replayWrong = replay.filter(q => missed(q, exam.replayMistakes?.[q.id] ?? exam.replayAnswers?.[q.id]));
+  const replayDone = replay.filter(q => exam.replayAnswers?.[q.id]?.length).length;
+  const replayNext = Math.max(0, replay.findIndex(q => !exam.replayAnswers?.[q.id]?.length));
+  // All three lists reference the same bank objects, including repeated misses.
+  const wrong = [...new Set([...originalWrong, ...additionalWrong, ...replayWrong])];
   const done = remaining.filter(q => answers[q.id]?.length).length;
   const next = remaining.findIndex(q => !answers[q.id]?.length);
-  return { remaining, wrong, done, next: Math.max(0, next), originalWrong, additionalWrong };
+  return { replay, replayDone, replayNext, replayWrong, remaining, wrong, done, next: Math.max(0, next), originalWrong, additionalWrong };
 }

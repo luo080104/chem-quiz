@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 // Bundle the same TS modules as the app, including Vite's base URL substitution.
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/store"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
+    contents: 'export * from "./src/store"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
     resolveDir: process.cwd(),
   },
   bundle: true, format: "esm", write: false,
@@ -266,6 +266,14 @@ test("one old paper partitions 250 questions and collects only its own mistakes"
   assert.equal(updated.next, 2);
   assert.equal(updated.done, 2);
   assert.deepEqual(updated.wrong, [selected[0], round.remaining[1]]);
+  assert.deepEqual(updated.replay, selected);
+  assert.equal(new Set([...updated.remaining, ...updated.replay]).size, 250);
+  paper.replayAnswers = { [selected[0].id]: ["incorrect"], [selected[1].id]: selected[1].answer };
+  paper.replayMistakes = { [selected[0].id]: ["incorrect"], [selected[1].id]: ["retry wrong"] };
+  const replayed = app.legacyRound(questions, paper);
+  assert.deepEqual([replayed.replayDone, replayed.replayNext], [2, 2]);
+  assert.deepEqual(replayed.replayWrong, selected.slice(0, 2));
+  assert.deepEqual(replayed.wrong, [selected[0], round.remaining[1], selected[1]]);
   assert.deepEqual(paper.answers, original);
   for (const change of [{ mode: "current" }, { submittedAt: null },
     { questionIds: Array(100).fill(selected[0].id) },
@@ -361,3 +369,71 @@ for (const [label, lastCorrect, lastPracticedAt, expected] of [
     }
   });
 }
+
+test("the handwritten recall list resolves to unique new questions in note order", () => {
+  const entries = app.recallDeck(bank.questions);
+  assert.deepEqual(entries.map(e => e.question.originalNumber),
+    [258,261,264,265,266,270,282,301,302,311,314,315,333,374,338,355,353,382,383,405,
+     412,426,432,441,424,433,434,435,436,442,446,447,449,450,463,468,485,486,487]);
+  assert.equal(new Set(entries.map(e => e.question.id)).size, entries.length);
+  assert.equal(new Set(entries.map(e => e.note)).size, 25);
+  for (const { question, hint } of entries) {
+    assert.ok(question.originalNumber > 250 && question.originalNumber <= 500 && hint.length);
+    assert.equal(question, bank.questions[question.originalNumber - 1]);
+  }
+});
+
+test("known skips persist separately from attempts and leave recall and exam pools intact", () => {
+  app.switchBank(bank.meta.bankId, bank.meta.version);
+  const q = bank.questions[257];
+  app.recordPracticeAnswer(q.id, ["X"], false);
+  const prev = structuredClone(app.state());
+  app.state().practice.newKnown = [q.id];
+  const backup = app.exportBackup();
+  app.clearLearningData();
+  assert.equal(app.importBackup(backup).ok, true);
+  const s = app.reloadState();
+  assert.deepEqual(s.practice.records, prev.practice.records);
+  assert.deepEqual(s.wrongbook, prev.wrongbook);
+  const deck = app.newDeck(bank.questions, s.practice.newKnown);
+  assert.deepEqual(deck.known, [q]);
+  assert.equal(deck.pending.length, 249);
+  assert.equal(app.newDeck(bank.questions, deck.all.map(q => q.id)).pending.length, 0);
+  assert.equal(app.newDeck(bank.questions).pending.length, 250);
+  assert.ok(app.recallDeck(bank.questions).some(e => e.question === q));
+  assert.equal(bank.questions.filter(q => q.answer.length && q.reviewStatus === "approved").length, 500);
+});
+
+test("self-assessed points survive backups, are reversible and never enter simulated mistakes", () => {
+  app.switchBank(bank.meta.bankId, bank.meta.version);
+  const paper = { mode: "current", questionIds: [id, target.id], answers: { [id]: ["A"] } };
+  app.state().exams.push(paper);
+  const q = { id, answer: ["B"] };
+  app.setSelfAssessed(paper, id, true);
+  app.setSelfAssessed(paper, id, true);
+  app.setSelfAssessed(paper, "not-on-paper", true);
+  assert.equal(app.selfCount(paper), 1);
+  assert.equal(app.earnsPoint(paper, q), true);
+  app.setSelfAssessed(paper, id, false);
+  assert.equal(app.earnsPoint(paper, q), false);
+  assert.deepEqual(paper.answers[id], ["A"]);
+  app.setSelfAssessed(paper, id, true);
+  paper.submittedAt = 1;
+  app.setSelfAssessed(paper, id, false);
+  assert.equal(app.importBackup(app.exportBackup()).ok, true);
+  assert.equal(app.selfCount(app.reloadState().exams[0]), 1);
+  assert.deepEqual(app.buildCram().ordered.map(q => q.id), [target.id]);
+  const old = { ...paper, mode: "legacy", submittedAt: null };
+  app.setSelfAssessed(old, target.id, true);
+  assert.equal(app.selfCount(old), 0);
+  assert.equal(app.earnsPoint(old, q), false);
+});
+
+test("self-assessment stays worth one point across a later key correction", () => {
+  const paper = {
+    bankId: bank.meta.bankId, bankVersion: 4, total: 2, mode: "current", submittedAt: 1,
+    questionIds: [target.id, isomers.id], correctCount: 1, selfAssessed: [target.id],
+    answers: { [target.id]: ["D"], [isomers.id]: ["A"] },
+  };
+  assert.equal(app.correctedScore(paper, bank), 2);
+});

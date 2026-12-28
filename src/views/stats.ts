@@ -1,3 +1,4 @@
+import { selfCount } from "../examScoring";
 import { getBank } from "../bank";
 import { correctedScore } from "../answerCorrections";
 import { state, practicedQuestionIds, activeWrongIds, examMode } from "../store";
@@ -42,6 +43,7 @@ export function renderStats({ app }: RouteCtx): void {
         el("span", { class: "score-date muted small" }, [fmtDateTime(e.submittedAt)]),
         el("span", { class: "score-score" }, [
           `${e.correctCount ?? 0} / ${e.total}`,
+          selfCount(e) ? el("div", { class: "small" }, [`含自评 ${selfCount(e)} 题`]) : null,
           adjusted === null ? null : el("div", { class: "small" }, [`校正分 ${adjusted}`]),
         ]),
         el("span", { class: "score-time muted small" }, [fmtDuration(e.elapsedMs)]),

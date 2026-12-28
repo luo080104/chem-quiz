@@ -38,8 +38,11 @@ export interface ExamRecord {
   gradedVersion?: number; // A saved draft can be submitted after an answer-key update.
   bankId: string;
   mode?: "legacy" | "current";
-  // First attempts on the complementary paper are separate from the submitted score.
+  // Neither practice group modifies the submitted answers or score.
   remainingAnswers?: Record<string, string[]>;
+  replayAnswers?: Record<string, string[]>;
+  replayMistakes?: Record<string, string[]>;
+  selfAssessed?: string[];
   questionIds: string[];
   startedAt: number;
   submittedAt: number | null;
@@ -59,17 +62,16 @@ export interface ArchivedBank {
   wrongbook: Record<string, WrongbookEntry>;
 }
 
-/** Before the mode field existed, bank versions 1–2 used the original chapters. */
-export function examMode(exam: ExamRecord): "legacy" | "current" {
-  if (exam.mode) return exam.mode;
-  return exam.bankVersion >= 3 ? "current" : "legacy";
-}
+export { examMode } from "./examScoring";
 
 export interface AppState {
   schema: number;
   bankId: string | null;
   bankVersion: number | null;
   practice: {
+    newKnown?: string[];
+    newCursor?: string;
+    quickCursor?: string;
     lastIndex: number;
     lastQuestionId: string | null;
     updatedAt: number;
@@ -113,7 +115,7 @@ export function switchBank(bankId: string, bankVersion: number): boolean {
     return false;
   }
   const hasData =
-    Object.keys(s.practice.records).length > 0 || Object.keys(s.wrongbook).length > 0;
+    Object.keys(s.practice.records).length > 0 || Object.keys(s.wrongbook).length > 0 || !!s.practice.newKnown?.length;
   if (s.bankId && hasData) {
     s.archivedBanks[s.bankId] = {
       bankId: s.bankId,

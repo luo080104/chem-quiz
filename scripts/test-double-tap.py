@@ -87,6 +87,59 @@ class DoubleTap(unittest.TestCase):
         self.assertIsNone(saved["submittedAt"])
         self.assertEqual(len(saved["answers"]), 2)
 
+    def test_known_and_recall(self):
+        p = self.p
+        p.goto(BASE + "#/drill/new/7")
+        expect(p.locator(".badge")).to_have_text("原题 #258")
+        before = self.state()["practice"]["records"]
+        self.options.first.tap()
+        p.locator(".known-btn").tap()
+        expect(p.locator(".badge")).to_have_text("原题 #259")
+        p.reload()
+        p.get_by_text("← 上一题", exact=True).tap()
+        expect(p.locator(".badge")).to_have_text("原题 #257")
+        self.assertEqual(self.state()["practice"]["records"], before)
+        p.goto(BASE + "#/drill/quick/0")
+        expect(p.locator(".badge.neutral")).to_have_text("原题 #258")
+        hint = p.locator(".recall-hint").first
+        expect(hint.locator("div")).to_be_hidden()
+        p.locator(".option[data-key=C]").tap()
+        p.get_by_text("提交答案", exact=True).tap()
+        expect(hint.locator("div")).to_be_visible()
+        expect(hint).to_contain_text("331.73")
+        p.goto(BASE + "#/drill/known")
+        p.get_by_text("258", exact=True).tap()
+        expect(p.locator(".badge")).to_have_text("原题 #258")
+        self.assertEqual(self.state()["practice"]["newKnown"], [])
+
+    def test_self_score(self):
+        p = self.p
+        p.goto(BASE + "#/exam")
+        p.get_by_role("button", name="开始").first.tap()
+        self.options.first.tap()
+        p.locator(".known-btn").tap()
+        self.question(2)
+        p.reload()
+        self.question(2)
+        p.get_by_text("答题卡", exact=True).first.tap()
+        p.locator(".cell.self-mark").tap()
+        p.get_by_text("撤销已会", exact=True).tap()
+        expect(p.locator(".option.selected")).to_have_count(1)
+        p.locator(".known-btn").tap()
+        self.question(2)
+        p.get_by_text("答题卡", exact=True).first.tap()
+        p.locator(".cell").last.tap()
+        p.locator(".known-btn").tap()
+        self.question(100)
+        self.assertIsNone(self.state()["exams"][0]["submittedAt"])
+        p.on("dialog", lambda d: d.accept())
+        p.locator(".submit-exam").tap()
+        expect(p.locator(".score-num")).to_have_text("2 / 100")
+        expect(p.locator(".score-card")).to_contain_text("实答得分 0 · 自评 2 题")
+        expect(p.locator(".review-item.ok")).to_have_count(2)
+        expect(p.locator(".drill-btn").first).to_contain_text("98 题")
+        self.assertEqual(len(self.state()["exams"][0]["answers"]), 1)
+
     def test_legacy(self):
         self.test_exam("#/exam/legacy")
 

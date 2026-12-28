@@ -45,7 +45,7 @@ const routes: Array<[RegExp, View]> = [
   [/^drill\/examwrong\/[^/]+\/\d+$/, (c) => renderDrillExamWrong(c)],
   [/^drill\/cram\/\d+$/, (c) => renderDrillCram(c)],
   [/^drill\/known$/, renderKnown],
-  [/^drill\/quick\/\d+$/, renderQuick],
+  [/^drill\/quick\/\d+(?:\/\d+)?$/, renderQuick],
   [/^drill\/new\/\d+$/, (c) => renderDrillNew(c)],
   [/^cram$/, (c) => renderCram(c)],
   [/^exam$/, (c) => renderExam(c)],

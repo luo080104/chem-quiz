@@ -100,6 +100,8 @@ class DoubleTap(unittest.TestCase):
         expect(p.locator(".badge")).to_have_text("原题 #257")
         self.assertEqual(self.state()["practice"]["records"], before)
         p.goto(BASE + "#/drill/quick/0")
+        p.locator(".recall-jump summary").tap()
+        p.get_by_role("button", name="258", exact=True).tap()
         expect(p.locator(".badge.neutral")).to_have_text("原题 #258")
         hidden = p.locator(".recall-hint, .option.correct, .option.wrong, .result .answer-line, .result .explain, .result .src")
         expect(hidden).to_have_count(0)
@@ -115,6 +117,31 @@ class DoubleTap(unittest.TestCase):
         p.get_by_text("258", exact=True).tap()
         expect(p.locator(".badge")).to_have_text("原题 #258")
         self.assertEqual(self.state()["practice"]["newKnown"], [])
+
+    def test_recall_shuffle(self):
+        p = self.p
+        p.goto(BASE)
+        orders = []
+        for _ in range(3):
+            p.get_by_text("直接刷透", exact=True).tap()
+            self.question(1)
+            cells = p.locator(".recall-jump .cell")
+            expect(cells).to_have_count(39)
+            order = cells.all_text_contents()
+            self.assertEqual(len(set(order)), 39)
+            if orders:
+                self.assertCountEqual(order, orders[-1])
+                self.assertNotEqual(order[0], orders[-1][0])
+            orders.append(order)
+            p.locator(".practice-nav button").last.tap()
+            self.question(2)
+            p.reload()
+            expect(p.locator(".badge.neutral")).to_have_text("原题 #" + order[1])
+            self.assertEqual(cells.all_text_contents(), order)
+            p.locator(".practice-nav button").first.tap()
+            expect(p.locator(".badge.neutral")).to_have_text("原题 #" + order[0])
+            p.locator(".back").tap()
+        self.assertEqual(self.state()["practice"]["records"], {})
 
     def test_self_score(self):
         p = self.p

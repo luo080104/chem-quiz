@@ -1,3 +1,4 @@
+import { sampleIds } from "./store";
 import type { Question } from "./types";
 
 // Keep the order of the 25 notes. Several prompts point to more than one question.
@@ -12,6 +13,16 @@ const notes = [
 export function recallDeck(questions: Question[]): Question[] {
   const byNumber = new Map(questions.map(q => [q.originalNumber, q]));
   return notes.flat().map(n => byNumber.get(n)).filter((q): q is Question => !!q);
+}
+
+/** The round seed reproduces every page. Only a fresh start excludes the previous opener. */
+export function recallRound(pool: Question[], seed: number, previousFirst?: string | null) {
+  let deck = sampleIds(pool, pool.length, seed);
+  while (deck.length > 1 && deck[0].id === previousFirst) {
+    seed = (seed + 1) >>> 0;
+    deck = sampleIds(pool, pool.length, seed);
+  }
+  return { deck, seed };
 }
 
 export function newDeck(questions: Question[], knownIds: string[] = []) {

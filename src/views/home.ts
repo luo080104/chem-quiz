@@ -51,7 +51,6 @@ export function renderHome({ app }: RouteCtx): void {
   const { all, pending, known } = newDeck(bank.questions, practice.newKnown);
   const next = Math.max(0, all.findIndex(q => q.id === practice.newCursor));
   const deck = recallDeck(bank.questions);
-  const quick = Math.max(0, deck.findIndex(q => q.id === practice.quickCursor));
   const examTitle = total >= 250 && sampleSize >= 100 ? "仿真模拟 100 题" : `仿真模拟（${sampleSize} 题）`;
 
   const practicedSet = new Set(practicedQuestionIds());
@@ -140,8 +139,8 @@ export function renderHome({ app }: RouteCtx): void {
       el("div", { class: "main-actions" }, [
         all.length ? bigButton("新题开刷", `原题 251–500 · 已会 ${known.length} · 可练 ${pending.length} 题`,
           "seq", () => go(pending.length ? `#/drill/new/${next}` : "#/drill/known")) : null,
-        deck.length ? bigButton("直接刷透", `${deck.length} 道原题 · 只判对错`,
-          "new", () => go(`#/drill/quick/${quick}`)) : null,
+        deck.length ? bigButton("直接刷透", `${deck.length} 道原题 · 每次打乱 · 只判对错`,
+          "new", () => go("#/drill/quick/0")) : null,
         bigButton(
           examTitle,
           `全库抽 ${sampleSize} 题 · 本题已会按 1 分计`,

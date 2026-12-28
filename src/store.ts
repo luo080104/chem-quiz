@@ -71,7 +71,6 @@ export interface AppState {
   practice: {
     newKnown?: string[];
     newCursor?: string;
-    quickCursor?: string;
     lastIndex: number;
     lastQuestionId: string | null;
     updatedAt: number;
@@ -202,8 +201,8 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-/** Sample n ids without replacement, deterministically from seed. */
-export function sampleIds(ids: string[], n: number, seed: number): string[] {
+/** Sample n items without replacement, deterministically from seed. */
+export function sampleIds<T>(ids: T[], n: number, seed: number): T[] {
   const pool = ids.slice();
   const rand = mulberry32(seed);
   for (let i = pool.length - 1; i > 0; i--) {

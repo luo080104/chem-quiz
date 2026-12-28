@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 // Bundle the same TS modules as the app, including Vite's base URL substitution.
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/store"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
+    contents: 'export * from "./src/store"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, recallRound, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
     resolveDir: process.cwd(),
   },
   bundle: true, format: "esm", write: false,
@@ -380,6 +380,24 @@ test("the handwritten recall list resolves to unique new questions in note order
     assert.ok(question.originalNumber > 250 && question.originalNumber <= 500);
     assert.equal(question, bank.questions[question.originalNumber - 1]);
   }
+});
+
+test("recall shuffles the same 39 questions once per round, including when a seed repeats", () => {
+  const pool = app.recallDeck(bank.questions);
+  const original = pool.slice();
+  const first = app.recallRound(pool, 42);
+  const next = app.recallRound(pool, 42, first.deck[0].id);
+  assert.notEqual(first.deck[0].id, next.deck[0].id);
+  assert.deepEqual(app.recallRound(pool, next.seed).deck, next.deck);
+  for (let seed = 0; seed < 100; seed++) {
+    const { deck } = app.recallRound(pool, seed);
+    assert.equal(deck.length, 39);
+    assert.deepEqual(new Set(deck), new Set(original));
+    assert.notDeepEqual(deck, original);
+  }
+  assert.deepEqual(pool, original);
+  assert.deepEqual(app.recallRound([], 1).deck, []);
+  assert.deepEqual(app.recallRound([pool[0]], 1, pool[0].id).deck, [pool[0]]);
 });
 
 test("known skips persist separately from attempts and leave recall and exam pools intact", () => {

@@ -1,5 +1,5 @@
 import { earnsPoint } from "../examScoring";
-import { newDeck, recallDeck } from "../recall";
+import { newDeck, recallDeck, recallRound } from "../recall";
 import { getBank, byId } from "../bank";
 import {
   state,
@@ -178,12 +178,17 @@ export function renderDrillNew(ctx: RouteCtx): void {
 }
 
 export function renderQuick({ app, parts }: RouteCtx): void {
-  const deck = recallDeck(getBank().questions);
+  const pool = recallDeck(getBank().questions);
+  const firstKey = "chemquiz.recallFirst";
+  const fresh = parts[3] === undefined;
+  const { deck, seed } = fresh
+    ? recallRound(pool, Math.floor(Math.random() * 2 ** 32), sessionStorage.getItem(firstKey))
+    : recallRound(pool, Number(parts[3]) >>> 0);
   const idx = Math.min(Number(parts[2]), deck.length - 1);
-  const path = (i: number) => `#/drill/quick/${i}`;
-  if (deck[idx]) {
-    reloadState().practice.quickCursor = deck[idx].id;
-    persist();
+  const path = (i: number) => `#/drill/quick/${i}/${seed}`;
+  if (fresh && deck.length) {
+    sessionStorage.setItem(firstKey, deck[0].id);
+    history.replaceState(history.state, "", path(idx));
   }
   renderPracticeList(app, deck, idx, {
     title: "直接刷透", backHref: "#/", backLabel: "← 首页", showNumber: true,

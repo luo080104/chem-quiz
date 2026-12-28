@@ -372,13 +372,12 @@ for (const [label, lastCorrect, lastPracticedAt, expected] of [
 
 test("the handwritten recall list resolves to unique new questions in note order", () => {
   const entries = app.recallDeck(bank.questions);
-  assert.deepEqual(entries.map(e => e.question.originalNumber),
+  assert.deepEqual(entries.map(q => q.originalNumber),
     [258,261,264,265,266,270,282,301,302,311,314,315,333,374,338,355,353,382,383,405,
      412,426,432,441,424,433,434,435,436,442,446,447,449,450,463,468,485,486,487]);
-  assert.equal(new Set(entries.map(e => e.question.id)).size, entries.length);
-  assert.equal(new Set(entries.map(e => e.note)).size, 25);
-  for (const { question, hint } of entries) {
-    assert.ok(question.originalNumber > 250 && question.originalNumber <= 500 && hint.length);
+  assert.equal(new Set(entries.map(q => q.id)).size, entries.length);
+  for (const question of entries) {
+    assert.ok(question.originalNumber > 250 && question.originalNumber <= 500);
     assert.equal(question, bank.questions[question.originalNumber - 1]);
   }
 });
@@ -400,7 +399,7 @@ test("known skips persist separately from attempts and leave recall and exam poo
   assert.equal(deck.pending.length, 249);
   assert.equal(app.newDeck(bank.questions, deck.all.map(q => q.id)).pending.length, 0);
   assert.equal(app.newDeck(bank.questions).pending.length, 250);
-  assert.ok(app.recallDeck(bank.questions).some(e => e.question === q));
+  assert.ok(app.recallDeck(bank.questions).includes(q));
   assert.equal(bank.questions.filter(q => q.answer.length && q.reviewStatus === "approved").length, 500);
 });
 

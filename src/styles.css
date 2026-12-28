@@ -431,19 +431,19 @@ h2 {
   justify-content: space-between;
   gap: 8px;
 }
-.recall-hint {
+.recall-jump {
   border: 1px solid var(--line);
   background: var(--panel);
   padding: 0 12px;
   margin: 12px 0;
   line-height: 1.65;
 }
-.recall-hint summary {
+.recall-jump summary {
   color: var(--neon);
   padding: 10px 0;
   cursor: pointer;
 }
-.recall-hint[open] { padding-bottom: 10px; }
+.recall-jump[open] { padding-bottom: 10px; }
 .cell.self-mark {
   color: var(--neon-3);
   background: rgba(167,139,250,.18);

@@ -40,7 +40,7 @@ interface DrillCtx {
   showNumber?: boolean;
   onKnown?: () => void;
   mistakes?: Record<string, string[]>;
-  hint?: HTMLDetailsElement;
+  blind?: boolean;
   extra?: HTMLElement;
 }
 
@@ -182,21 +182,18 @@ export function renderQuick({ app, parts }: RouteCtx): void {
   const idx = Math.min(Number(parts[2]), deck.length - 1);
   const path = (i: number) => `#/drill/quick/${i}`;
   if (deck[idx]) {
-    reloadState().practice.quickCursor = deck[idx].question.id;
+    reloadState().practice.quickCursor = deck[idx].id;
     persist();
   }
-  renderPracticeList(app, deck.map(e => e.question), idx, {
+  renderPracticeList(app, deck, idx, {
     title: "直接刷透", backHref: "#/", backLabel: "← 首页", showNumber: true,
     basePath: path, emptyHint: "当前题库没有对应原题。",
-    hint: deck[idx] && el("details", { class: "recall-hint" }, [
-      el("summary", {}, [`笔记 ${deck[idx].note} / 25 · 查看速记`]),
-      el("div", {}, [deck[idx].hint]),
-    ]),
-    extra: el("details", { class: "recall-hint" }, [
-      el("summary", {}, ["按笔记顺序跳题 · 点原题号重刷"]),
-      el("div", { class: "card-grid" }, deck.map((e, i) =>
+    blind: true,
+    extra: el("details", { class: "recall-jump" }, [
+      el("summary", {}, ["按原题号跳转"]),
+      el("div", { class: "card-grid" }, deck.map((q, i) =>
         el("button", { class: i === idx ? "cell current" : "cell", onClick: () => go(path(i)) },
-          [String(e.question.originalNumber)]))),
+          [String(q.originalNumber)]))),
     ]),
   });
 }
@@ -272,6 +269,7 @@ export function renderPracticeList(
   }
 
   function paintAnswerOptions(chosen: string[]): void {
+    if (ctx?.blind) return;
     for (const child of Array.from(optionList.children)) {
       const btn = child as HTMLElement;
       const key = btn.dataset.key!;
@@ -312,7 +310,6 @@ export function renderPracticeList(
     correct = question.answer.length === 0 ? null : sameSet(chosen, question.answer);
     if (ctx?.firstAnswers) ctx.firstAnswers[question.id] ??= chosen.slice();
     if (ctx?.mistakes && correct === false) ctx.mistakes[question.id] ??= chosen.slice();
-    if (ctx?.hint) ctx.hint.open = true;
     recordPracticeAnswer(question.id, chosen, correct);
     sfx(correct === true ? "correct" : correct === false ? "wrong" : "tap");
     renderResult(chosen);
@@ -321,7 +318,7 @@ export function renderPracticeList(
     renderNav();
     updateSubmit();
     // 双点确认后对错都翻页，手动提交时仍可停下看错题解析。
-    if ((advance || (correct === true && !ctx?.hint)) && idx < total - 1) {
+    if ((advance || (correct === true && !ctx?.blind)) && idx < total - 1) {
       nextTimer = window.setTimeout(() => {
         if (leaving || !resultBox.isConnected) return;
         step(1);
@@ -333,7 +330,12 @@ export function renderPracticeList(
     const q = question;
     resultBox.replaceChildren();
     resultBox.classList.remove("hidden", "ok", "bad", "pending");
-    if (correct === null) {
+    if (ctx?.blind) {
+      resultBox.classList.add(correct === null ? "pending" : correct ? "ok" : "bad");
+      resultBox.append(el("div", { class: "result-title" }, [
+        correct === null ? "未判分" : correct ? "✓ 答对" : "✗ 答错",
+      ]));
+    } else if (correct === null) {
       resultBox.classList.add("pending");
       resultBox.append(
         el("div", { class: "result-title" }, ["本题答案待核，暂不判分"]),
@@ -352,10 +354,10 @@ export function renderPracticeList(
         richBlock(q.explanation || "（暂无解析）", "explain")
       );
     }
-    if (ctx?.originalChoice) {
+    if (!ctx?.blind && ctx?.originalChoice) {
       resultBox.append(el("div", { class: "muted small" }, [`本轮错选：${ctx.originalChoice.join(" ")}`]));
     }
-    const study = studyBlock(q);
+    const study = ctx?.blind ? null : studyBlock(q);
     if (study) resultBox.append(study);
     const flagBtn = el(
       "button",
@@ -378,7 +380,6 @@ export function renderPracticeList(
             window.clearTimeout(nextTimer);
             taps.reset();
             leaving = false;
-            if (ctx?.hint) ctx.hint.open = false;
             submitted = false;
             correct = null;
             selected.clear();
@@ -393,7 +394,7 @@ export function renderPracticeList(
         ["重做本题"]
       )
     );
-    resultBox.append(
+    if (!ctx?.blind) resultBox.append(
       el("div", { class: "src muted small" }, [
         `题目来源：${q.source.question}　|　答案来源：${q.source.answer || "无"}　|　状态：${statusLabel(q.reviewStatus)}`,
       ])
@@ -490,7 +491,6 @@ export function renderPracticeList(
       optionList,
       tapHint,
       el("div", { class: "practice-controls" }, [submitBtn]),
-      ctx?.hint,
       resultBox,
       navEl,
       ctx?.extra,

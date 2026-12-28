@@ -373,7 +373,7 @@ for (const [label, lastCorrect, lastPracticedAt, expected] of [
 test("the handwritten recall list resolves to unique new questions in note order", () => {
   const entries = app.recallDeck(bank.questions);
   assert.deepEqual(entries.map(q => q.originalNumber),
-    [258,261,265,266,270,282,301,302,311,314,315,333,374,338,355,353,382,383,405,
+    [258,261,270,282,301,302,311,314,315,333,374,338,355,353,382,383,405,
      412,426,432,441,424,433,434,435,436,442,446,447,449,450,463,468,485,486,487]);
   assert.equal(new Set(entries.map(q => q.id)).size, entries.length);
   for (const question of entries) {
@@ -395,14 +395,20 @@ test("each shuffled question maps to its handwritten note and a bank explanation
   assert.equal(app.recallNote(251), undefined);
 });
 
-test("264 stays in the approved bank and new practice, outside recall only", () => {
-  const q = bank.questions.find(q => q.originalNumber === 264);
-  assert.equal(q.reviewStatus, "approved");
-  assert.ok(app.newDeck(bank.questions).pending.includes(q));
-  assert.ok(!app.recallDeck(bank.questions).includes(q));
+test("Pt/Pb mass estimates stay in the full bank but not in recall", () => {
+  const recall = app.recallDeck(bank.questions);
+  const practice = app.newDeck(bank.questions).pending;
+  for (const n of [264, 265, 266]) {
+    const q = bank.questions.find(q => q.originalNumber === n);
+    assert.equal(q.reviewStatus, "approved");
+    assert.ok(practice.includes(q));
+    assert.ok(!recall.includes(q));
+  }
+  assert.equal(app.recallNote(270).number, 2);
+  assert.match(app.recallNote(261).text, /331/);
 });
 
-test("recall shuffles the same 38 questions once per round, including when a seed repeats", () => {
+test("recall shuffles the same 36 questions once per round, including when a seed repeats", () => {
   const pool = app.recallDeck(bank.questions);
   const original = pool.slice();
   const first = app.recallRound(pool, 42);
@@ -411,7 +417,7 @@ test("recall shuffles the same 38 questions once per round, including when a see
   assert.deepEqual(app.recallRound(pool, next.seed).deck, next.deck);
   for (let seed = 0; seed < 100; seed++) {
     const { deck } = app.recallRound(pool, seed);
-    assert.equal(deck.length, 38);
+    assert.equal(deck.length, 36);
     assert.deepEqual(new Set(deck), new Set(original));
     assert.notDeepEqual(deck, original);
   }

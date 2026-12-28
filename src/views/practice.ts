@@ -256,15 +256,9 @@ export function renderPracticeList(
   function updateSubmit(): void {
     submitBtn.classList.toggle("hidden", submitted);
     tapHint.classList.toggle("hidden", question.type === "multiple" || (submitted && idx === total - 1));
-    if (ctx?.recall) {
-      tapHint.textContent = submitted
-        ? (correct ? "" : "可重做本题，或手动进入下一题")
-        : "0.4 秒内双击同一选项提交，答错停留";
-      return;
-    }
     tapHint.textContent = submitted
-      ? "已提交 · 双击同一选项只翻页，改答请点「重做本题」"
-      : idx === total - 1 ? "最后一题 · 双击同一选项提交" : "0.4 秒内双击同一选项，提交并进入下一题";
+      ? correct === true ? "已答对 · 改答请点「重做本题」" : "可重做本题，或手动进入下一题"
+      : idx === total - 1 ? "最后一题 · 双击同一选项提交" : "0.4 秒内双击同一选项提交，答错停留";
   }
 
   function selectedArr(): string[] {
@@ -295,7 +289,7 @@ export function renderPracticeList(
   }
 
   function onOptionTap(key: string): void {
-    if (leaving || (ctx?.recall && submitted)) return;
+    if (leaving || (submitted && (correct !== true || ctx?.recall))) return;
     if (question.type === "single") {
       if (taps.isDoubleTap(key)) {
         if (submitted) step(1);
@@ -313,7 +307,7 @@ export function renderPracticeList(
     refreshOptionStyles();
   }
 
-  function onPickSubmit(advance = false): void {
+  function onPickSubmit(doubleTap = false): void {
     if (submitted || selected.size === 0) return;
     taps.reset();
     submitted = true;
@@ -328,15 +322,16 @@ export function renderPracticeList(
     refreshOptionStyles();
     renderNav();
     updateSubmit();
-    // 直接刷透答错时，双击也要停下看解析。
-    if (ctx?.recall && correct === false) {
+    // 双击只影响提交速度。所有练习都只在答对后自动翻页。
+    if (correct !== true) {
       resultBox.scrollIntoView({ block: "start" });
+      return;
     }
-    if ((correct === true || (advance && !ctx?.recall)) && idx < total - 1) {
+    if (idx < total - 1) {
       nextTimer = window.setTimeout(() => {
         if (leaving || !resultBox.isConnected) return;
         step(1);
-      }, ctx?.recall ? 300 : advance ? 450 : 900);
+      }, ctx?.recall ? 300 : doubleTap ? 450 : 900);
     }
   }
 
@@ -406,7 +401,7 @@ export function renderPracticeList(
             resultBox.classList.add("hidden");
             resultBox.replaceChildren();
             clearAnswerPaint();
-            if (ctx?.recall) window.scrollTo(0, 0);
+            window.scrollTo(0, 0);
             updateSubmit();
             refreshOptionStyles();
             renderNav();

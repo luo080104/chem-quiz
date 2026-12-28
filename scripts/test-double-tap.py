@@ -57,15 +57,45 @@ class DoubleTap(unittest.TestCase):
         self.question(1)
         self.p.wait_for_timeout(550)
         self.double_tap(wrong)
-        self.question(2)
+        self.p.wait_for_timeout(1000)
+        self.question(1)
+        expect(self.p.locator(".result.bad .explain")).to_be_visible()
         before = self.state()
         self.assertIn(qid, before["wrongbook"])
         self.assertEqual(before["practice"]["records"][qid]["attempts"], 1)
-        self.p.get_by_text("← 上一题", exact=True).tap()
-        self.question(1)
+        self.p.reload()
+        expect(self.p.locator(".result.bad")).to_be_visible()
         self.double_tap(wrong)
-        self.question(2)
+        self.question(1)
         self.assertEqual(self.state()["practice"]["records"][qid], before["practice"]["records"][qid])
+        self.p.get_by_text("下一题 →", exact=True).tap()
+        self.question(2)
+
+    def test_new_questions_wrong_stays_until_retry_or_next(self):
+        p = self.p
+        p.goto(BASE)
+        p.get_by_text("新题开刷", exact=True).tap()
+        expect(p.locator(".badge.neutral")).to_have_text("原题 #251")
+        wrong = p.locator(".option[data-key=A]")
+        self.double_tap(wrong)
+        p.wait_for_timeout(1100)
+        expect(p.locator(".badge.neutral")).to_have_text("原题 #251")
+        expect(p.locator(".result.bad .explain")).to_be_in_viewport()
+        expect(p.locator(".answer-line .ans")).to_have_text("E")
+        self.double_tap(wrong)
+        self.question(1)
+        p.get_by_text("重做本题", exact=True).tap()
+        expect(p.locator(".result")).to_be_hidden()
+        self.double_tap(p.locator(".option[data-key=E]"))
+        self.question(2)
+        expect(p.locator(".badge.neutral")).to_have_text("原题 #252")
+        p.locator(".option[data-key=B]").tap()
+        p.get_by_text("提交答案", exact=True).tap()
+        p.wait_for_timeout(1100)
+        self.question(2)
+        expect(p.locator(".result.bad .explain")).to_be_in_viewport()
+        p.get_by_text("下一题 →", exact=True).tap()
+        self.question(3)
 
     def test_exam(self, path="#/exam"):
         self.p.goto(BASE + path)
@@ -86,6 +116,7 @@ class DoubleTap(unittest.TestCase):
         exam = self.state()["exams"][0]
         self.assertEqual(exam["answers"], {exam["questionIds"][0]: [key]})
         self.assertEqual(self.p.locator(".option.correct,.option.wrong,.option.selected").count(), 0)
+        expect(self.p.locator(".result,.answer-line,.explain")).to_have_count(0)
         self.p.get_by_text("答题卡", exact=True).first.tap()
         expect(self.p.locator(".cell.answered")).to_have_count(1)
         self.p.locator(".cell").last.tap()
@@ -129,7 +160,7 @@ class DoubleTap(unittest.TestCase):
 
     def test_recall_correct_advances_wrong_stays(self):
         p = self.p
-        p.goto(BASE + "#/drill/quick/0/42768")
+        p.goto(BASE + "#/drill/quick/0/11121")
         expect(p.locator(".badge.neutral")).to_have_text("原题 #433")
 
         def double(key):
@@ -155,12 +186,12 @@ class DoubleTap(unittest.TestCase):
         p.get_by_text("提交答案", exact=True).tap()
         self.question(3)
         expect(p.locator(".mnemonic,.explain")).to_have_count(0)
-        p.goto(BASE + "#/drill/quick/37/42768")
-        self.question(38)
+        p.goto(BASE + "#/drill/quick/35/11121")
+        self.question(36)
         double("A")
         expect(p.locator(".result-title")).to_contain_text("答对")
         p.wait_for_timeout(600)
-        self.question(38)
+        self.question(36)
         expect(p.locator(".mnemonic,.explain")).to_have_count(0)
 
     def test_recall_shuffle(self):
@@ -171,10 +202,10 @@ class DoubleTap(unittest.TestCase):
             p.get_by_text("直接刷透", exact=True).tap()
             self.question(1)
             cells = p.locator(".recall-jump .cell")
-            expect(cells).to_have_count(38)
+            expect(cells).to_have_count(36)
             order = cells.all_text_contents()
-            self.assertEqual(len(set(order)), 38)
-            self.assertNotIn("264", order)
+            self.assertEqual(len(set(order)), 36)
+            self.assertTrue({"264", "265", "266"}.isdisjoint(order))
             self.assertIn("487", order)
             if orders:
                 self.assertCountEqual(order, orders[-1])

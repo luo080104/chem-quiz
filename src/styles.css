@@ -797,7 +797,7 @@ sup {
   padding: 15px;
   margin: 12px 0;
 }
-.result:has(.mnemonic) { scroll-margin-top: 76px; }
+.result.bad, .result.pending { scroll-margin-top: 76px; }
 .mnemonic {
   margin: 10px 0;
   padding: 10px 12px;

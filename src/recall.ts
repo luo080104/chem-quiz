@@ -1,7 +1,7 @@
 import { sampleIds } from "./store";
 import type { Question } from "./types";
 
-// Each row corresponds to one handwritten note. Match by original number, never shuffled position.
+// Keep the 25 handwritten notes in order and append later additions by original number.
 const notes: [number, string][][] = [
   [[258, "铬酸银、硝酸铅都记 331。Ag₂CrO₄ 认 331.73。"],
    [261, "铬酸银、硝酸铅都记 331。Pb(NO₃)₂ 认 331.2。"]],
@@ -39,6 +39,7 @@ const notes: [number, string][][] = [
   [[485, "ΔG = −nFE，记住负号。用 V 算 kJ/mol，F 取 96.5。"],
    [486, "求 kJ/mol 记 96.5。Pb 升两价，−2 × 96.5 × 0.126。"],
    [487, "求 kJ/mol 记 96.5。3 个 Cu 各升两价，−6 × 96.5 × 1.34。"]],
+  [[249, "298 K 下，2 SO₂ + O₂ → 2 SO₃，问平衡常数 K，记 2.40 × 10²⁴，选 A。"]],
 ];
 
 const byNumber = new Map(notes.flatMap((group, i) =>

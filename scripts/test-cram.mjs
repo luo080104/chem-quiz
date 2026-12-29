@@ -370,22 +370,31 @@ for (const [label, lastCorrect, lastPracticedAt, expected] of [
   });
 }
 
-test("the handwritten recall list resolves to unique new questions in note order", () => {
+test("the recall list includes the original notes and the added question exactly once", () => {
   const entries = app.recallDeck(bank.questions);
   assert.deepEqual(entries.map(q => q.originalNumber),
     [258,261,270,282,301,302,311,314,315,333,374,338,355,353,382,383,405,
-     412,426,432,441,424,433,434,435,436,442,446,447,449,450,463,468,485,486,487]);
+     412,426,432,441,424,433,434,435,436,442,446,447,449,450,463,468,485,486,487,249]);
   assert.equal(new Set(entries.map(q => q.id)).size, entries.length);
   for (const question of entries) {
-    assert.ok(question.originalNumber > 250 && question.originalNumber <= 500);
+    assert.ok(question.originalNumber === 249 || (question.originalNumber > 250 && question.originalNumber <= 500));
     assert.equal(question, bank.questions[question.originalNumber - 1]);
   }
 });
 
-test("each shuffled question maps to its handwritten note and a bank explanation", () => {
+test("249 uses the original bank question, answer and both scientific exponents", () => {
+  const q = app.recallDeck(bank.questions).find(q => q.originalNumber === 249);
+  assert.deepEqual(q.answer, ["A"]);
+  assert.equal(app.formatChem(q.options[0].text), "2.40 × 10<sup>24</sup>");
+  assert.equal(app.formatChem(q.options[3].text), "3.82 × 10<sup>23</sup>");
+  assert.match(app.recallNote(249).text, /2\.40 × 10²⁴/);
+  assert.ok(!app.newDeck(bank.questions).all.includes(q));
+});
+
+test("each shuffled question maps to its note and a bank explanation", () => {
   const { deck } = app.recallRound(app.recallDeck(bank.questions), 42);
   const notes = deck.map(q => app.recallNote(q.originalNumber));
-  assert.equal(new Set(notes.map(n => n.number)).size, 25);
+  assert.equal(new Set(notes.map(n => n.number)).size, 26);
   assert.ok(notes.every((n, i) => n.text.trim() && deck[i].explanation.trim()));
   assert.match(app.recallNote(333).text, /频率因子/);
   assert.match(app.recallNote(374).text, /H⁺/);
@@ -408,7 +417,7 @@ test("Pt/Pb mass estimates stay in the full bank but not in recall", () => {
   assert.match(app.recallNote(261).text, /331/);
 });
 
-test("recall shuffles the same 36 questions once per round, including when a seed repeats", () => {
+test("recall shuffles the same 37 questions once per round, including when a seed repeats", () => {
   const pool = app.recallDeck(bank.questions);
   const original = pool.slice();
   const first = app.recallRound(pool, 42);
@@ -417,7 +426,7 @@ test("recall shuffles the same 36 questions once per round, including when a see
   assert.deepEqual(app.recallRound(pool, next.seed).deck, next.deck);
   for (let seed = 0; seed < 100; seed++) {
     const { deck } = app.recallRound(pool, seed);
-    assert.equal(deck.length, 36);
+    assert.equal(deck.length, 37);
     assert.deepEqual(new Set(deck), new Set(original));
     assert.notDeepEqual(deck, original);
   }

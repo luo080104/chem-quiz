@@ -160,7 +160,7 @@ class DoubleTap(unittest.TestCase):
 
     def test_recall_correct_advances_wrong_stays(self):
         p = self.p
-        p.goto(BASE + "#/drill/quick/0/55873")
+        p.goto(BASE + "#/drill/quick/0/66776")
         expect(p.locator(".badge.neutral")).to_have_text("原题 #433")
 
         def double(key):
@@ -186,30 +186,30 @@ class DoubleTap(unittest.TestCase):
         p.get_by_text("提交答案", exact=True).tap()
         self.question(3)
         expect(p.locator(".mnemonic,.explain")).to_have_count(0)
-        p.goto(BASE + "#/drill/quick/36/55873")
-        self.question(37)
+        p.goto(BASE + "#/drill/quick/44/66776")
+        self.question(45)
         double("A")
         expect(p.locator(".result-title")).to_contain_text("答对")
         p.wait_for_timeout(600)
-        self.question(37)
+        self.question(45)
         expect(p.locator(".mnemonic,.explain")).to_have_count(0)
 
     def test_recall_249(self):
         p = self.p
-        p.goto(BASE + "#/drill/quick/20/55873")
+        p.goto(BASE + "#/drill/quick/17/66776")
         expect(p.locator(".badge.neutral")).to_have_text("原题 #249")
         expect(p.locator(".mnemonic,.answer-line")).to_have_count(0)
         expect(p.locator(".option[data-key=A] sup")).to_have_text("24")
         expect(p.locator(".option[data-key=D] sup")).to_have_text("23")
         self.double_tap(p.locator(".option[data-key=D]"))
         p.wait_for_timeout(1000)
-        self.question(21)
+        self.question(18)
         expect(p.locator(".answer-line .ans")).to_have_text("A")
         expect(p.locator(".mnemonic")).to_contain_text("2.40 × 10²⁴")
         p.get_by_text("重做本题", exact=True).tap()
         expect(p.locator(".mnemonic,.answer-line")).to_have_count(0)
         self.double_tap(p.locator(".option[data-key=A]"))
-        self.question(22)
+        self.question(19)
 
     def test_recall_shuffle(self):
         p = self.p
@@ -219,12 +219,12 @@ class DoubleTap(unittest.TestCase):
             p.get_by_text("直接刷透", exact=True).tap()
             self.question(1)
             cells = p.locator(".recall-jump .cell")
-            expect(cells).to_have_count(37)
+            expect(cells).to_have_count(45)
             order = cells.all_text_contents()
-            self.assertEqual(len(set(order)), 37)
+            self.assertEqual(len(set(order)), 45)
             self.assertTrue({"264", "265", "266"}.isdisjoint(order))
             self.assertIn("487", order)
-            self.assertEqual(order.count("249"), 1)
+            self.assertTrue({"249", "183", "225", "138", "139", "200", "45", "247", "195"}.issubset(order))
             if orders:
                 self.assertCountEqual(order, orders[-1])
                 self.assertNotEqual(order[0], orders[-1][0])

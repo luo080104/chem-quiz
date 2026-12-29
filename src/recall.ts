@@ -40,6 +40,14 @@ const notes: [number, string][][] = [
    [486, "求 kJ/mol 记 96.5。Pb 升两价，−2 × 96.5 × 0.126。"],
    [487, "求 kJ/mol 记 96.5。3 个 Cu 各升两价，−6 × 96.5 × 1.34。"]],
   [[249, "298 K 下，2 SO₂ + O₂ → 2 SO₃，问平衡常数 K，记 2.40 × 10²⁴，选 A。"]],
+  [[183, "聚合物 more crystalline，四个 decreases 都排除，选 E（None of the above）。"]],
+  [[225, "黄金 24.3 g，升温吸热记正的 24.5 J，选 A。"]],
+  [[138, "键级两题记 A、D。看到 equal numbers，成键反键相抵，键级为 0，选 A。"],
+   [139, "键级两题记 A、D。三个空按原卷选 D，键级小、键长长、键能小。A 也符合规律。"]],
+  [[200, "graphene 石墨烯，强度高、零能隙，排除低导热，A 和 C 合选 D。"]],
+  [[45, "FeCl₃ 三个氯，铁写 (III)。选 B，iron (III) chloride，不加 tri。"]],
+  [[247, "问 entropy 最大，这组认气态 B₂F₄，选 A。"]],
+  [[195, "NaCl 为什么溶于水？找 small charges 和 relatively low lattice energy，选 A。"]],
 ];
 
 const byNumber = new Map(notes.flatMap((group, i) =>

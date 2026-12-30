@@ -71,6 +71,7 @@ export interface AppState {
   practice: {
     newKnown?: string[];
     newCursor?: string;
+    recall?: import("./recall").RecallProgress;
     lastIndex: number;
     lastQuestionId: string | null;
     updatedAt: number;

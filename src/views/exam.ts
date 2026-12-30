@@ -400,7 +400,7 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
           ])
         : null,
       !bankChanged && legacyRound(getBank().questions, exam)
-        ? el("a", { class: "nav-btn", href: `#/round/${exam.id}` }, ["剩余老题 · 剩余老题2 · 老题新知"])
+        ? el("a", { class: "nav-btn", href: `#/round/${exam.id}` }, ["老题新知"])
         : null,
       el("div", { class: "btn-row" }, [
         el("a", { class: "nav-btn", href: "#/" }, ["返回首页"]),

@@ -32,7 +32,7 @@ class DoubleTap(unittest.TestCase):
         return self.p.evaluate("key => JSON.parse(localStorage.getItem(key))", KEY)
 
     def question(self, n):
-        expect(self.p.locator(".q-no")).to_contain_text(f"第 {n} /", timeout=2500)
+        expect(self.p.locator(".qmeta .q-no")).to_contain_text(f"第 {n} /", timeout=2500)
 
     def double_tap(self, option):
         # Resolve the target before both taps so layout checks do not consume the 400 ms window.
@@ -73,8 +73,7 @@ class DoubleTap(unittest.TestCase):
 
     def test_new_questions_wrong_stays_until_retry_or_next(self):
         p = self.p
-        p.goto(BASE)
-        p.get_by_text("新题开刷", exact=True).tap()
+        p.goto(BASE + "#/drill/new/0")
         expect(p.locator(".badge.neutral")).to_have_text("原题 #251")
         wrong = p.locator(".option[data-key=A]")
         self.double_tap(wrong)
@@ -96,6 +95,76 @@ class DoubleTap(unittest.TestCase):
         expect(p.locator(".result.bad .explain")).to_be_in_viewport()
         p.get_by_text("下一题 →", exact=True).tap()
         self.question(3)
+
+    def review_flow(self, flagged):
+        p = self.p
+        # Populate both lists from actual wrong submissions and flag actions.
+        for n, key in [(1, "A"), (2, "B"), (3, "A")]:
+            p.goto(BASE + f"#/practice/{n}")
+            self.question(n)
+            self.double_tap(p.locator(f".option[data-key={key}]"))
+            p.get_by_text("标记不懂", exact=True).tap()
+        ids = list(self.state()["wrongbook"])
+        entry = "flagged" if flagged else "wrongbook"
+        archive = "archivedFlagged" if flagged else "archivedWrong"
+        other = "archivedWrong" if flagged else "archivedFlagged"
+        p.goto(BASE + "#/" + entry)
+        p.locator(".primary-btn").first.tap()
+        self.question(1)
+        remove = p.get_by_text("移除上一题", exact=True)
+        expect(remove).to_have_count(0)
+        self.double_tap(p.locator(".option[data-key=B]"))
+        self.question(2)
+        expect(remove).to_be_in_viewport()
+        expect(p.locator(".review-action")).to_contain_text("#1")
+        p.reload()
+        expect(remove).to_be_visible()
+        p.locator(".option[data-key=B]").tap()
+        stem = p.locator(".stem").inner_text()
+        before = self.state()
+        remove.tap()
+        self.question(1)
+        expect(p.locator(".qmeta .q-no")).to_have_text("第 1 / 2 题")
+        self.assertEqual(p.locator(".stem").inner_text(), stem)
+        expect(p.locator(".option.selected")).to_have_attribute("data-key", "B")
+        expect(remove).to_have_count(0)
+        after = self.state()
+        self.assertEqual(after[archive], ids[:1])
+        self.assertEqual(after[other], [])
+        self.assertEqual(after["wrongbook"], before["wrongbook"])
+        self.assertEqual(after["practice"]["records"][ids[0]]["flagged"], not flagged)
+        p.get_by_text("提交答案", exact=True).tap()
+        expect(p.locator(".result.bad")).to_be_visible()
+        expect(p.locator(".review-action button")).to_have_count(0)
+        expect(p.get_by_text("已标记不懂（点此取消）", exact=True)).to_have_count(0)
+        p.get_by_text("重做本题", exact=True).tap()
+        p.locator(".option[data-key=A]").tap()
+        p.get_by_text("提交答案", exact=True).tap()
+        self.question(2)
+        expect(p.locator(".review-action")).to_contain_text("#2")
+        remove.tap()
+        expect(p.locator(".qmeta .q-no")).to_have_text("第 1 / 1 题")
+        p.reload()
+        expect(p.locator(".qmeta .q-no")).to_have_text("第 1 / 1 题")
+        self.double_tap(p.locator(".option[data-key=A]"))
+        expect(p.locator(".result.bad")).to_be_visible()
+        expect(p.get_by_text("移除本题", exact=True)).to_have_count(0)
+        p.get_by_text("重做本题", exact=True).tap()
+        self.double_tap(p.locator(".option[data-key=C]"))
+        p.get_by_text("移除本题", exact=True).tap()
+        expect(p.locator(".empty")).to_be_visible()
+        self.assertEqual(self.state()[archive], ids)
+        self.assertEqual(self.state()[other], [])
+        self.assertEqual(self.state()["practice"]["records"][ids[1]]["attempts"], 3)
+        p.get_by_text("还是不会", exact=True).first.tap()
+        expect(p.locator(".primary-btn").first).to_contain_text("1 题")
+        self.assertEqual(len(self.state()[archive]), 2)
+
+    def test_wrong_review_removal(self):
+        self.review_flow(False)
+
+    def test_flag_review_removal(self):
+        self.review_flow(True)
 
     def test_exam(self, path="#/exam"):
         self.p.goto(BASE + path)
@@ -214,30 +283,40 @@ class DoubleTap(unittest.TestCase):
     def test_recall_shuffle(self):
         p = self.p
         p.goto(BASE)
-        orders = []
-        for _ in range(3):
-            p.get_by_text("直接刷透", exact=True).tap()
-            self.question(1)
-            cells = p.locator(".recall-jump .cell")
-            expect(cells).to_have_count(45)
-            order = cells.all_text_contents()
-            self.assertEqual(len(set(order)), 45)
-            self.assertTrue({"264", "265", "266"}.isdisjoint(order))
-            self.assertIn("487", order)
-            self.assertTrue({"249", "183", "225", "138", "139", "200", "45", "247", "195"}.issubset(order))
-            if orders:
-                self.assertCountEqual(order, orders[-1])
-                self.assertNotEqual(order[0], orders[-1][0])
-            orders.append(order)
-            p.locator(".practice-nav button").last.tap()
-            self.question(2)
-            p.reload()
-            expect(p.locator(".badge.neutral")).to_have_text("原题 #" + order[1])
-            self.assertEqual(cells.all_text_contents(), order)
-            p.locator(".practice-nav button").first.tap()
-            expect(p.locator(".badge.neutral")).to_have_text("原题 #" + order[0])
-            p.locator(".back").tap()
+        actions = p.locator(".main-actions")
+        expect(actions).to_contain_text("直接刷透")
+        for title in ["新题开刷", "老题重刷", "剩余老题"]:
+            expect(actions).not_to_contain_text(title)
+        p.get_by_text("直接刷透", exact=True).tap()
+        self.question(1)
+        cells = p.locator(".recall-jump .cell")
+        expect(cells).to_have_count(45)
+        order = cells.all_text_contents()
+        self.assertEqual(len(set(order)), 45)
+        self.assertTrue({"264", "265", "266"}.isdisjoint(order))
+        self.assertTrue({"487", "249", "183", "225", "138", "139", "200", "45", "247", "195"}.issubset(order))
+        p.locator(".practice-nav button").last.tap()
+        self.question(2)
+        p.reload()
+        expect(p.locator(".badge.neutral")).to_have_text("原题 #" + order[1])
+        p.locator(".back").tap()
+        p.get_by_text("直接刷透", exact=True).tap()
+        self.question(2)
+        self.assertEqual(cells.all_text_contents(), order)
         self.assertEqual(self.state()["practice"]["records"], {})
+        # A wrong submission counts once. Leaving at the end must wrap to skipped questions.
+        p.locator(".recall-jump summary").tap()
+        cells.last.tap()
+        self.question(45)
+        self.double_tap(self.options.first)
+        expect(p.locator(".result-title")).to_be_visible()
+        expect(p.get_by_text("补做未答题 →", exact=True)).to_be_visible()
+        p.locator(".back").tap()
+        expect(actions).to_contain_text("本轮已答 1 / 45")
+        p.reload()
+        p.get_by_text("直接刷透", exact=True).tap()
+        self.question(1)
+        self.assertEqual(cells.all_text_contents(), order)
 
     def test_self_score(self):
         p = self.p

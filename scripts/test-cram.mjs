@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 // Bundle the same TS modules as the app, including Vite's base URL substitution.
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/store"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, recallRound, recallNote, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
+    contents: 'export * from "./src/store"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, recallRound, recallNote, openRecall, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
     resolveDir: process.cwd(),
   },
   bundle: true, format: "esm", write: false,
@@ -444,6 +444,31 @@ test("recall shuffles the same 45 questions once per round, including when a see
   assert.deepEqual(pool, original);
   assert.deepEqual(app.recallRound([], 1).deck, []);
   assert.deepEqual(app.recallRound([pool[0]], 1, pool[0].id).deck, [pool[0]]);
+});
+
+test("recall resumes across backups, skips repeats and only reshuffles after all submissions", () => {
+  app.switchBank(bank.meta.bankId, bank.meta.version);
+  const pool = app.recallDeck(bank.questions);
+  const { deck, seed } = app.openRecall(pool, undefined, 0);
+  const ids = deck.map(q => q.id);
+  const saved = { seed, cursor: ids.at(-1), answered: [...ids.slice(1), ids[1], "unknown"] };
+  app.state().practice.recall = saved;
+  const backup = app.exportBackup();
+  app.clearLearningData();
+  assert.equal(app.importBackup(backup).ok, true);
+  const restored = app.reloadState().practice.recall;
+  const resume = app.openRecall(pool, restored, 0);
+  assert.equal(resume.answered.size, 44);
+  assert.deepEqual(resume.deck, deck);
+  assert.equal(resume.idx, 0);
+  assert.equal(app.openRecall(pool, restored, 44, seed).idx, 44);
+  assert.equal(app.openRecall(pool, restored, 9, seed + 1).seed, seed);
+  restored.answered.push(ids[0]);
+  assert.equal(app.openRecall(pool, restored, 44, seed).idx, 44);
+  const fresh = app.openRecall(pool, restored, 0);
+  assert.notEqual(fresh.deck[0].id, ids[0]);
+  assert.equal(fresh.answered.size, 0);
+  assert.equal(fresh.idx, 0);
 });
 
 test("known skips persist separately from attempts and leave recall and exam pools intact", () => {

@@ -1,5 +1,5 @@
 import { selfCount } from "../examScoring";
-import { newDeck, recallDeck } from "../recall";
+import { recallDeck, recallAnswered } from "../recall";
 import { getBank } from "../bank";
 import { correctedScore } from "../answerCorrections";
 import { state, practicedQuestionIds, activeWrongIds, flaggedQuestionIds, examMode } from "../store";
@@ -47,10 +47,10 @@ export function renderHome({ app }: RouteCtx): void {
       : null;
 
   const sampleSize = Math.min(100, bank.questions.filter((q) => q.answer.length).length);
-  const practice = state().practice;
-  const { all, pending, known } = newDeck(bank.questions, practice.newKnown);
-  const next = Math.max(0, all.findIndex(q => q.id === practice.newCursor));
   const deck = recallDeck(bank.questions);
+  const answered = recallAnswered(deck, state().practice.recall).size;
+  const recallLabel = answered === deck.length ? "本轮已完成 · 重新打乱再刷一轮"
+    : answered ? `本轮已答 ${answered} / ${deck.length} · 继续练习` : `${deck.length} 道原题 · 自动保存进度`;
   const examTitle = total >= 250 && sampleSize >= 100 ? "仿真模拟 100 题" : `仿真模拟（${sampleSize} 题）`;
 
   const practicedSet = new Set(practicedQuestionIds());
@@ -101,7 +101,7 @@ export function renderHome({ app }: RouteCtx): void {
     lastLegacy
       ? statCardLink(
           `#/exam/result/${lastLegacy.id}`,
-          "老题重刷（点击查看）",
+          "最近老题卷（点击查看）",
           `${lastLegacy.correctCount ?? 0} / ${lastLegacy.total}`,
           `用时 ${fmtDuration(lastLegacy.elapsedMs)} · ${fmtDateTime(lastLegacy.submittedAt)}`
         )
@@ -137,21 +137,13 @@ export function renderHome({ app }: RouteCtx): void {
           )
         : null,
       el("div", { class: "main-actions" }, [
-        all.length ? bigButton("新题开刷", `原题 251–500 · 已会 ${known.length} · 可练 ${pending.length} 题`,
-          "seq", () => go(pending.length ? `#/drill/new/${next}` : "#/drill/known")) : null,
-        deck.length ? bigButton("直接刷透", `${deck.length} 道原题 · 随机刷 · 答错看口诀`,
+        deck.length ? bigButton("直接刷透", recallLabel,
           "new", () => go("#/drill/quick/0")) : null,
         bigButton(
           examTitle,
           `全库抽 ${sampleSize} 题 · 本题已会按 1 分计`,
           "exam",
           () => go("#/exam")
-        ),
-        bigButton(
-          "老题重刷",
-          "原 250 抽 100 · 交卷后可分两组重练",
-          "legacy",
-          () => go("#/exam/legacy")
         ),
         ...roundButtons(lastLegacy),
       ]),

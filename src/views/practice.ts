@@ -1,5 +1,5 @@
 import { earnsPoint } from "../examScoring";
-import { newDeck, recallDeck, recallNote, recallRound } from "../recall";
+import { newDeck, recallDeck, recallNote, openRecall } from "../recall";
 import { getBank, byId } from "../bank";
 import {
   state,
@@ -8,6 +8,8 @@ import {
   recordPracticeAnswer,
   toggleFlag,
   isFlagged,
+  archiveWrong,
+  removeFlag,
   activeWrongIds,
   flaggedQuestionIds,
 } from "../store";
@@ -40,7 +42,8 @@ interface DrillCtx {
   showNumber?: boolean;
   onKnown?: () => void;
   mistakes?: Record<string, string[]>;
-  recall?: boolean;
+  recall?: Set<string>;
+  review?: "wrong" | "flag";
   extra?: HTMLElement;
 }
 
@@ -73,7 +76,7 @@ export function renderDrillWrong({ app, parts }: RouteCtx): void {
   const list = resolve(activeWrongIds());
   const idx = parts[2] ? Number(parts[2]) : 0;
   renderPracticeList(app, list, idx, {
-    title: "错题回测",
+    title: "错题回测", review: "wrong", showNumber: true,
     backHref: "#/wrongbook",
     backLabel: "← 错题复习",
     basePath: (i) => `#/drill/wrong/${i}`,
@@ -86,7 +89,7 @@ export function renderDrillFlag({ app, parts }: RouteCtx): void {
   const list = resolve(flaggedQuestionIds());
   const idx = parts[2] ? Number(parts[2]) : 0;
   renderPracticeList(app, list, idx, {
-    title: "标记不懂回测",
+    title: "标记不懂回测", review: "flag", showNumber: true,
     backHref: "#/flagged",
     backLabel: "← 标记不懂",
     basePath: (i) => `#/drill/flag/${i}`,
@@ -179,25 +182,23 @@ export function renderDrillNew(ctx: RouteCtx): void {
 
 export function renderQuick({ app, parts }: RouteCtx): void {
   const pool = recallDeck(getBank().questions);
-  const firstKey = "chemquiz.recallFirst";
-  const fresh = parts[3] === undefined;
-  const { deck, seed } = fresh
-    ? recallRound(pool, Math.floor(Math.random() * 2 ** 32), sessionStorage.getItem(firstKey))
-    : recallRound(pool, Number(parts[3]) >>> 0);
-  const idx = Math.min(Number(parts[2]), deck.length - 1);
+  const practice = reloadState().practice;
+  const linkSeed = parts[3] === undefined ? undefined : Number(parts[3]) >>> 0;
+  const { deck, seed, idx, answered } = openRecall(pool, practice.recall, Number(parts[2]) || 0, linkSeed);
   const path = (i: number) => `#/drill/quick/${i}/${seed}`;
-  if (fresh && deck.length) {
-    sessionStorage.setItem(firstKey, deck[0].id);
+  if (deck.length) {
+    practice.recall = { seed, cursor: deck[idx].id, answered: [...answered] };
+    persist();
     history.replaceState(history.state, "", path(idx));
   }
   renderPracticeList(app, deck, idx, {
     title: "直接刷透", backHref: "#/", backLabel: "← 首页", showNumber: true,
     basePath: path, emptyHint: "当前题库没有对应原题。",
-    recall: true,
+    recall: answered,
     extra: el("details", { class: "recall-jump" }, [
       el("summary", {}, ["按原题号跳转"]),
       el("div", { class: "card-grid" }, deck.map((q, i) =>
-        el("button", { class: i === idx ? "cell current" : "cell", onClick: () => go(path(i)) },
+        el("button", { class: i === idx ? "cell current" : answered.has(q.id) ? "cell answered" : "cell", onClick: () => go(path(i)) },
           [String(q.originalNumber)]))),
     ]),
   });
@@ -209,8 +210,8 @@ export function renderPracticeList(
   startIndex: number,
   ctx: DrillCtx | null
 ): void {
-  const total = list.length;
-  const idx = Math.max(0, Math.min(startIndex, total - 1));
+  let total = list.length;
+  let idx = Math.max(0, Math.min(startIndex, total - 1));
   const question = list[idx];
   if (!question) {
     app.replaceChildren(
@@ -315,6 +316,14 @@ export function renderPracticeList(
     correct = question.answer.length === 0 ? null : sameSet(chosen, question.answer);
     if (ctx?.firstAnswers) ctx.firstAnswers[question.id] ??= chosen.slice();
     if (ctx?.mistakes && correct === false) ctx.mistakes[question.id] ??= chosen.slice();
+    if (ctx?.recall) {
+      ctx.recall.add(question.id);
+      state().practice.recall!.answered = [...ctx.recall];
+    }
+    if (ctx?.review) {
+      previousAction?.remove();
+      history.replaceState(null, "");
+    }
     recordPracticeAnswer(question.id, chosen, correct);
     sfx(correct === true ? "correct" : correct === false ? "wrong" : "tap");
     renderResult(chosen);
@@ -327,10 +336,17 @@ export function renderPracticeList(
       resultBox.scrollIntoView({ block: "start" });
       return;
     }
+    if (ctx?.review && idx === total - 1) resultBox.scrollIntoView({ block: "start" });
+    if (ctx?.recall && ctx.recall.size === total) return;
     if (idx < total - 1) {
       nextTimer = window.setTimeout(() => {
         if (leaving || !resultBox.isConnected) return;
-        step(1);
+        if (ctx?.recall) {
+          const answered = ctx.recall;
+          const next = list.findIndex((q, i) => i > idx && !answered.has(q.id));
+          const pending = next >= 0 ? next : list.findIndex(q => !answered.has(q.id));
+          if (pending >= 0) step(pending - idx);
+        } else step(1);
       }, ctx?.recall ? 300 : doubleTap ? 450 : 900);
     }
   }
@@ -342,9 +358,12 @@ export function renderPracticeList(
     const note = ctx?.recall && correct === false ? recallNote(q.originalNumber) : undefined;
     if (ctx?.recall && correct === true) {
       const last = idx === total - 1;
+      const complete = ctx.recall.size === total;
       resultBox.classList.add("ok");
-      resultBox.append(el("div", { class: "result-title" }, [last ? "✓ 答对 · 已到最后一题" : "✓ 答对"]));
-      if (!last) return;
+      resultBox.append(el("div", { class: "result-title" }, [
+        complete ? "✓ 答对 · 本轮已完成" : last ? "✓ 答对 · 已到最后一题" : "✓ 答对",
+      ]));
+      if (!last && !complete) return;
     } else if (correct === null) {
       resultBox.classList.add("pending");
       resultBox.append(
@@ -369,6 +388,9 @@ export function renderPracticeList(
         el("strong", {}, [`笔记 ${note.number} · 口诀`]), note.text,
       ]));
     }
+    if (ctx?.recall && ctx.recall.size === total) {
+      resultBox.append(el("a", { class: "nav-btn", href: "#/" }, ["本轮已完成 · 返回首页"]));
+    }
     if (ctx?.originalChoice) {
       resultBox.append(el("div", { class: "muted small" }, [`本轮错选：${ctx.originalChoice.join(" ")}`]));
     }
@@ -385,7 +407,10 @@ export function renderPracticeList(
       },
       [isFlagged(q.id) ? "已标记不懂（点此取消）" : "标记不懂"]
     );
-    resultBox.append(flagBtn);
+    if (!ctx?.review || (ctx.review === "wrong" && !isFlagged(q.id))) resultBox.append(flagBtn);
+    if (ctx?.review && correct === true && idx === total - 1) {
+      resultBox.prepend(reviewAction(q, true));
+    }
     resultBox.append(
       el(
         "button",
@@ -421,14 +446,54 @@ export function renderPracticeList(
     const nextIdx = idx + delta;
     if (nextIdx < 0 || nextIdx >= total) return;
     leaving = true;
-    if (ctx) go(ctx.basePath(nextIdx));
-    else go(`#/practice/${list[nextIdx].originalNumber}`);
+    go(ctx ? ctx.basePath(nextIdx) : `#/practice/${list[nextIdx].originalNumber}`);
+    if (ctx?.review && delta === 1 && correct === true) {
+      history.replaceState({ review: {
+        kind: ctx.review, id: question.id, next: list[nextIdx].id,
+        at: state().practice.records[question.id].lastPracticedAt,
+      } }, "");
+    }
+  }
+
+  function reviewAction(target: Question, last: boolean): HTMLElement {
+    const at = state().practice.records[target.id].lastPracticedAt;
+    const action = el("div", { class: "review-action" }, [
+      el("span", {}, [`原题 #${target.originalNumber} 已答对`]),
+      el("button", { class: "known-btn", onClick: () => {
+        if (!ctx?.review || leaving) return;
+        const record = reloadState().practice.records[target.id];
+        const wrong = ctx.review === "wrong";
+        const active = wrong ? activeWrongIds() : flaggedQuestionIds();
+        if (!record?.lastCorrect || record.lastPracticedAt !== at || active[idx] !== question.id ||
+            active[last ? idx : idx - 1] !== target.id) {
+          action.textContent = "记录已变动，请返回列表重新进入。";
+          return;
+        }
+        if (wrong) archiveWrong(target.id);
+        else removeFlag(target.id);
+        if (last) return go(ctx.backHref);
+        // Keep the current question and its unsubmitted selection on screen.
+        list.splice(idx - 1, 1);
+        idx--;
+        total--;
+        history.replaceState(null, "", ctx.basePath(idx));
+        action.textContent = wrong ? "已移至「曾经错过」" : "已移至「曾经不懂」";
+        position.textContent = `第 ${idx + 1} / ${total} 题`;
+        fill.style.width = `${pct(idx + 1, total)}%`;
+        renderNav();
+        updateSubmit();
+      } }, [last ? "移除本题" : "移除上一题"]),
+    ]);
+    return action;
   }
 
   function renderNav(): void {
+    const pending = ctx?.recall && idx === total - 1
+      ? list.findIndex((q, i) => i !== idx && !ctx.recall!.has(q.id)) : -1;
     navEl.replaceChildren(
       el("button", { class: "nav-btn", onClick: () => step(-1), disabled: idx <= 0 }, ["← 上一题"]),
       el("span", { class: "nav-pos" }, [`${idx + 1} / ${total}`]),
+      pending >= 0 ? el("button", { class: "nav-btn", onClick: () => step(pending - idx) }, ["补做未答题 →"]) :
       el("button", { class: "nav-btn", onClick: () => step(1), disabled: idx >= total - 1 }, [
         submitted ? "下一题 →" : "下一题（未提交）→",
       ])
@@ -445,6 +510,14 @@ export function renderPracticeList(
   }
 
   const navEl = el("div", { class: "practice-nav" });
+  const position = el("span", { class: "q-no" }, [`第 ${idx + 1} / ${total} 题`]);
+  const fill = el("div", { class: "bar-fill", style: `width:${pct(idx + 1, total)}%` });
+  const marker = history.state?.review;
+  const prior = list[idx - 1];
+  const record = prior && state().practice.records[prior.id];
+  const previousAction = ctx?.review && marker?.kind === ctx.review && prior && marker.id === prior.id &&
+    marker.next === question.id && record?.lastCorrect && record.lastPracticedAt === marker.at
+    ? reviewAction(prior, false) : null;
 
   const jumpInput = el("input", {
     class: "jump-input",
@@ -488,8 +561,9 @@ export function renderPracticeList(
       ctx ? ctx.backLabel : "← 首页"
     ),
     el("div", { class: "page" }, [
+      previousAction,
       el("div", { class: ctx?.onKnown ? "qmeta with-known" : "qmeta" }, [
-        el("span", { class: "q-no" }, [`第 ${idx + 1} / ${total} 题`]),
+        position,
         el("span", { class: "badge neutral" }, [
           ctx?.showNumber ? `原题 #${question.originalNumber}` : ctx?.title ?? String(question.label || "").replace("chapter", "Ch."),
         ]),
@@ -501,7 +575,7 @@ export function renderPracticeList(
         } }, ["本题已会"]) : el("span", { class: `badge ${question.reviewStatus}` }, [statusLabel(question.reviewStatus)]),
       ]),
       el("div", { class: "bar" }, [
-        el("div", { class: "bar-fill", style: `width:${pct(idx + 1, total)}%` }),
+        fill,
       ]),
       el("div", { class: "stem" }, [richStem(question.stem, question.stemImages, true)]),
       optionList,
@@ -513,7 +587,7 @@ export function renderPracticeList(
       ctx ? null : el("div", { class: "jump" }, [el("span", { class: "muted small" }, ["题号跳转："]), jumpInput, jumpBtn]),
       chapterJump,
       ctx?.extra ? null : el("div", { class: "muted small" }, [
-        ctx
+        ctx?.review ? "答对后可选择移除，历史记录保留。" : ctx
           ? "回测中的每题都可提交、看解析、并可“标记不懂”。"
           : `上次练习：${fmtDateTime(state().practice.updatedAt)}（进度按已提交的不同题数计算）`,
       ]),

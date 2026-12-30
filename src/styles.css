@@ -797,7 +797,17 @@ sup {
   padding: 15px;
   margin: 12px 0;
 }
-.result.bad, .result.pending { scroll-margin-top: 76px; }
+.review-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--ok);
+  font-size: 14px;
+}
+.result.ok, .result.bad, .result.pending { scroll-margin-top: 76px; }
 .mnemonic {
   margin: 10px 0;
   padding: 10px 12px;

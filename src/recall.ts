@@ -73,6 +73,36 @@ export function recallRound(pool: Question[], seed: number, previousFirst?: stri
   return { deck, seed };
 }
 
+export interface RecallProgress {
+  seed: number;
+  cursor: string;
+  answered: string[];
+}
+
+export function recallAnswered(pool: Question[], saved?: RecallProgress): Set<string> {
+  const ids = new Set(Array.isArray(saved?.answered) ? saved.answered : []);
+  return new Set(pool.filter(q => ids.has(q.id)).map(q => q.id));
+}
+
+/** Reopen at the next unanswered question. Only the home entry can start another round. */
+export function openRecall(pool: Question[], saved: RecallProgress | undefined, index: number, linkSeed?: number) {
+  if (!Number.isInteger(saved?.seed)) saved = undefined;
+  const answered = recallAnswered(pool, saved);
+  const existing = saved ? recallRound(pool, saved.seed) : undefined;
+  const fresh = linkSeed === undefined && answered.size === pool.length;
+  const { deck, seed } = existing && !fresh ? existing :
+    recallRound(pool, linkSeed ?? Math.floor(Math.random() * 2 ** 32), existing?.deck[0]?.id);
+  if (fresh) answered.clear();
+  let idx = Math.min(Math.max(0, index), deck.length - 1);
+  if (saved && !fresh && linkSeed !== seed) {
+    idx = Math.max(0, deck.findIndex(q => q.id === saved.cursor));
+    if (answered.size < deck.length) {
+      while (answered.has(deck[idx].id)) idx = (idx + 1) % deck.length;
+    }
+  }
+  return { deck, seed, idx, answered };
+}
+
 export function newDeck(questions: Question[], knownIds: string[] = []) {
   const all = questions.filter(q => ["chapter3a", "chapter3b", "chapter4"].includes(q.label));
   const ids = new Set(Array.isArray(knownIds) ? knownIds : []);

@@ -64,6 +64,14 @@ export interface ArchivedBank {
 
 export { examMode } from "./examScoring";
 
+export type ReviewKind = "wrong" | "flag";
+
+export interface ReviewRound {
+  order: string[];
+  answered: string[];
+  cursor?: string;
+}
+
 export interface AppState {
   schema: number;
   bankId: string | null;
@@ -71,6 +79,7 @@ export interface AppState {
   practice: {
     newKnown?: string[];
     newCursor?: string;
+    reviews?: Partial<Record<ReviewKind, ReviewRound>>;
     recall?: import("./recall").RecallProgress;
     lastIndex: number;
     lastQuestionId: string | null;
@@ -298,7 +307,19 @@ export function archivedWrongIds(): string[] {
   return s.archivedWrong.filter((id) => !!s.wrongbook[id]);
 }
 
+// Drop round membership immediately so restoring the same ID makes it unanswered again.
+function leaveReview(kind: ReviewKind, id: string): void {
+  const round = state().practice.reviews?.[kind];
+  if (!round || !Array.isArray(round.order) || !Array.isArray(round.answered)) return;
+  const index = round.order.indexOf(id);
+  if (index < 0) return;
+  round.order.splice(index, 1);
+  round.answered = round.answered.filter(q => q !== id);
+  if (round.cursor === id) round.cursor = round.order[index] ?? round.order[0];
+}
+
 export function archiveWrong(questionId: string): void {
+  leaveReview("wrong", questionId);
   const s = state();
   if (!s.archivedWrong.includes(questionId)) s.archivedWrong.push(questionId);
   persist();
@@ -316,6 +337,7 @@ export function toggleFlag(questionId: string): boolean {
   r.flagged = !r.flagged;
   const s = state();
   if (r.flagged) s.archivedFlagged = s.archivedFlagged.filter((x) => x !== questionId);
+  else leaveReview("flag", questionId);
   persist();
   return !!r.flagged;
 }
@@ -325,6 +347,7 @@ export function removeFlag(questionId: string): void {
   const s = state();
   const r = ensureRecord(questionId);
   r.flagged = false;
+  leaveReview("flag", questionId);
   if (!s.archivedFlagged.includes(questionId)) s.archivedFlagged.push(questionId);
   persist();
 }

@@ -96,7 +96,7 @@ class DoubleTap(unittest.TestCase):
         p.get_by_text("下一题 →", exact=True).tap()
         self.question(3)
 
-    def review_flow(self, flagged):
+    def populate_reviews(self):
         p = self.p
         # Populate both lists from actual wrong submissions and flag actions.
         for n, key in [(1, "A"), (2, "B"), (3, "A")]:
@@ -104,7 +104,101 @@ class DoubleTap(unittest.TestCase):
             self.question(n)
             self.double_tap(p.locator(f".option[data-key={key}]"))
             p.get_by_text("标记不懂", exact=True).tap()
-        ids = list(self.state()["wrongbook"])
+        return list(self.state()["wrongbook"])
+
+    def test_resume_both_reviews(self):
+        p = self.p
+        ids = self.populate_reviews()
+
+        def enter(entry, n):
+            p.goto(BASE + "#/" + entry)
+            p.locator(".page .primary-btn").first.tap()
+            self.question(n)
+            expect(p.locator(".badge.neutral")).to_have_text(f"原题 #{n}")
+
+        enter("wrongbook", 1)
+        self.double_tap(p.locator(".option[data-key=B]"))
+        self.question(2)
+        p.locator(".back").tap()
+        p.reload()
+        enter("flagged", 1)
+        p.locator(".practice-nav button").last.tap()
+        self.question(2)
+        self.double_tap(p.locator(".option[data-key=B]"))
+        expect(p.locator(".result.bad")).to_be_visible()
+        p.locator(".back").tap()
+        p.reload()
+        enter("wrongbook", 2)
+        enter("flagged", 3)
+        self.double_tap(p.locator(".option[data-key=A]"))
+        expect(p.locator(".result.bad")).to_be_visible()
+        p.locator(".back").tap()
+        enter("flagged", 1)
+        self.double_tap(p.locator(".option[data-key=B]"))
+        expect(p.get_by_text("移除本题", exact=True)).to_be_visible()
+        p.reload()
+        self.question(1)
+        p.locator(".back").tap()
+        expect(p.locator(".page")).to_contain_text("本轮已完成")
+        p.locator(".primary-btn").first.tap()
+        self.question(1)
+        expect(p.locator(".badge.neutral")).not_to_have_text("原题 #1")
+        rounds = self.state()["practice"]["reviews"]
+        self.assertEqual(rounds["wrong"]["answered"], ids[:1])
+        self.assertCountEqual(rounds["flag"]["order"], ids)
+        self.assertEqual(rounds["flag"]["answered"], [])
+        # Removing after a shuffle must use the on-screen ID, not the storage index.
+        first = rounds["flag"]["order"][0]
+        key = ["B", "A", "C"][ids.index(first)]
+        self.double_tap(p.locator(f".option[data-key={key}]"))
+        self.question(2)
+        p.get_by_text("移除上一题", exact=True).tap()
+        self.question(1)
+        self.assertEqual(self.state()["archivedFlagged"], [first])
+        p.locator(".back").tap()
+        p.get_by_text("还是不会", exact=True).first.tap()
+        p.locator(".primary-btn").first.tap()
+        self.question(1)
+        self.assertEqual(self.state()["practice"]["reviews"]["flag"]["order"],
+                         rounds["flag"]["order"][1:] + [first])
+        enter("wrongbook", 2)
+
+    def test_wrong_round_wrap_and_shuffle(self):
+        p = self.p
+        ids = self.populate_reviews()
+        p.goto(BASE + "#/wrongbook")
+        p.locator(".primary-btn").first.tap()
+        self.question(1)
+        p.locator(".practice-nav button").last.tap()
+        self.question(2)
+        self.double_tap(p.locator(".option[data-key=B]"))
+        expect(p.locator(".result.bad")).to_be_visible()
+        p.locator(".practice-nav button").last.tap()
+        self.question(3)
+        self.double_tap(p.locator(".option[data-key=A]"))
+        expect(p.get_by_text("补做未答题 →", exact=True)).to_be_visible()
+        p.locator(".back").tap()
+        expect(p.locator(".page")).to_contain_text("本轮已答 2 / 3")
+        p.locator(".primary-btn").first.tap()
+        self.question(1)
+        self.double_tap(p.locator(".option[data-key=A]"))
+        expect(p.locator(".result.bad")).to_be_visible()
+        expect(p.locator(".review-action")).to_have_count(0)
+        p.get_by_text("本轮已完成 · 返回列表", exact=True).tap()
+        expect(p.locator(".page")).to_contain_text("本轮已完成")
+        p.locator(".primary-btn").first.tap()
+        self.question(1)
+        round2 = self.state()["practice"]["reviews"]["wrong"]
+        self.assertCountEqual(round2["order"], ids)
+        self.assertNotEqual(round2["order"][0], ids[0])
+        self.assertEqual(round2["answered"], [])
+        p.reload()
+        self.question(1)
+        self.assertEqual(self.state()["practice"]["reviews"]["wrong"], round2)
+
+    def review_flow(self, flagged):
+        p = self.p
+        ids = self.populate_reviews()
         entry = "flagged" if flagged else "wrongbook"
         archive = "archivedFlagged" if flagged else "archivedWrong"
         other = "archivedWrong" if flagged else "archivedFlagged"

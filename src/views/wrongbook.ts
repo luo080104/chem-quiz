@@ -1,3 +1,4 @@
+import { reviewLabel } from "../review";
 import { state, activeWrongIds, archivedWrongIds, archiveWrong, unarchiveWrong } from "../store";
 import { byId } from "../bank";
 import { el, go, richStem, studyBlock, fmtDateTime } from "../ui";
@@ -66,9 +67,10 @@ export function renderWrongbook(ctx: RouteCtx): void {
       active.length === 0
         ? el("div", { class: "empty" }, ["暂无错题。先去顺序刷题或模拟考吧。"])
         : el("div", {}, [
-            el("button", { class: "primary-btn", onClick: () => go("#/drill/wrong/0") }, [
+            el("button", { class: "primary-btn", onClick: () => go("#/drill/wrong") }, [
               `错题回测（${active.length} 题）`,
             ]),
+            el("p", { class: "muted small" }, [reviewLabel("wrong", active.map(w => w.questionId))]),
             ...items,
           ]),
       el("h2", {}, ["曾经错过"]),

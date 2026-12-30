@@ -1,3 +1,4 @@
+import { openReview } from "../review";
 import { earnsPoint } from "../examScoring";
 import { newDeck, recallDeck, recallNote, openRecall } from "../recall";
 import { getBank, byId } from "../bank";
@@ -71,29 +72,19 @@ export function renderPractice({ app, parts }: RouteCtx): void {
   renderPracticeList(app, bank.questions, startIndex, null);
 }
 
-/** Drill only the active wrong questions. */
-export function renderDrillWrong({ app, parts }: RouteCtx): void {
-  const list = resolve(activeWrongIds());
-  const idx = parts[2] ? Number(parts[2]) : 0;
-  renderPracticeList(app, list, idx, {
-    title: "错题回测", review: "wrong", showNumber: true,
-    backHref: "#/wrongbook",
-    backLabel: "← 错题复习",
-    basePath: (i) => `#/drill/wrong/${i}`,
-    emptyHint: "错题列表为空，先去做题吧。",
-  });
-}
-
-/** Drill only the active flagged ("标记不懂") questions. */
-export function renderDrillFlag({ app, parts }: RouteCtx): void {
-  const list = resolve(flaggedQuestionIds());
-  const idx = parts[2] ? Number(parts[2]) : 0;
-  renderPracticeList(app, list, idx, {
-    title: "标记不懂回测", review: "flag", showNumber: true,
-    backHref: "#/flagged",
-    backLabel: "← 标记不懂",
-    basePath: (i) => `#/drill/flag/${i}`,
-    emptyHint: "还没有标记不懂的题。",
+export function renderReview({ app, parts }: RouteCtx): void {
+  const kind = parts[1] === "wrong" ? "wrong" : "flag";
+  const wrong = kind === "wrong";
+  reloadState();
+  const ids = (wrong ? activeWrongIds() : flaggedQuestionIds()).filter(id => byId(id));
+  const { round, idx } = openReview(kind, ids, parts[2] === undefined ? undefined : Number(parts[2]));
+  const basePath = (i: number) => `#/drill/${kind}/${i}`;
+  if (idx >= 0) history.replaceState(history.state, "", basePath(idx));
+  renderPracticeList(app, resolve(round.order), idx, {
+    title: wrong ? "错题回测" : "标记不懂回测", review: kind, showNumber: true,
+    backHref: wrong ? "#/wrongbook" : "#/flagged",
+    backLabel: wrong ? "← 错题复习" : "← 标记不懂",
+    basePath, emptyHint: wrong ? "错题列表为空，先去做题吧。" : "还没有标记不懂的题。",
   });
 }
 
@@ -228,6 +219,7 @@ export function renderPracticeList(
     persist();
   }
 
+  const answered = ctx?.recall ?? (ctx?.review ? new Set(state().practice.reviews?.[ctx.review]?.answered) : undefined);
   const selected = new Set<string>();
   let submitted = false;
   let correct: boolean | null = null;
@@ -316,9 +308,11 @@ export function renderPracticeList(
     correct = question.answer.length === 0 ? null : sameSet(chosen, question.answer);
     if (ctx?.firstAnswers) ctx.firstAnswers[question.id] ??= chosen.slice();
     if (ctx?.mistakes && correct === false) ctx.mistakes[question.id] ??= chosen.slice();
-    if (ctx?.recall) {
-      ctx.recall.add(question.id);
-      state().practice.recall!.answered = [...ctx.recall];
+    if (answered) {
+      answered.add(question.id);
+      const practice = state().practice;
+      const progress = ctx?.review ? practice.reviews?.[ctx.review] : practice.recall;
+      if (progress) progress.answered = [...answered];
     }
     if (ctx?.review) {
       previousAction?.remove();
@@ -336,16 +330,15 @@ export function renderPracticeList(
       resultBox.scrollIntoView({ block: "start" });
       return;
     }
-    if (ctx?.review && idx === total - 1) resultBox.scrollIntoView({ block: "start" });
-    if (ctx?.recall && ctx.recall.size === total) return;
+    if (ctx?.review && (idx === total - 1 || answered?.size === total)) resultBox.scrollIntoView({ block: "start" });
+    if (answered?.size === total) return;
     if (idx < total - 1) {
       nextTimer = window.setTimeout(() => {
         if (leaving || !resultBox.isConnected) return;
-        if (ctx?.recall) {
-          const answered = ctx.recall;
+        if (answered) {
           const next = list.findIndex((q, i) => i > idx && !answered.has(q.id));
           const pending = next >= 0 ? next : list.findIndex(q => !answered.has(q.id));
-          if (pending >= 0) step(pending - idx);
+          if (pending >= 0) step(pending - idx, true);
         } else step(1);
       }, ctx?.recall ? 300 : doubleTap ? 450 : 900);
     }
@@ -388,8 +381,10 @@ export function renderPracticeList(
         el("strong", {}, [`笔记 ${note.number} · 口诀`]), note.text,
       ]));
     }
-    if (ctx?.recall && ctx.recall.size === total) {
-      resultBox.append(el("a", { class: "nav-btn", href: "#/" }, ["本轮已完成 · 返回首页"]));
+    if (answered?.size === total) {
+      resultBox.append(el("a", { class: "nav-btn", href: ctx?.backHref }, [
+        ctx?.review ? "本轮已完成 · 返回列表" : "本轮已完成 · 返回首页",
+      ]));
     }
     if (ctx?.originalChoice) {
       resultBox.append(el("div", { class: "muted small" }, [`本轮错选：${ctx.originalChoice.join(" ")}`]));
@@ -408,7 +403,7 @@ export function renderPracticeList(
       [isFlagged(q.id) ? "已标记不懂（点此取消）" : "标记不懂"]
     );
     if (!ctx?.review || (ctx.review === "wrong" && !isFlagged(q.id))) resultBox.append(flagBtn);
-    if (ctx?.review && correct === true && idx === total - 1) {
+    if (ctx?.review && correct === true && (idx === total - 1 || answered?.size === total)) {
       resultBox.prepend(reviewAction(q, true));
     }
     resultBox.append(
@@ -442,12 +437,12 @@ export function renderPracticeList(
     );
   }
 
-  function step(delta: number): void {
+  function step(delta: number, forward = delta > 0): void {
     const nextIdx = idx + delta;
     if (nextIdx < 0 || nextIdx >= total) return;
     leaving = true;
     go(ctx ? ctx.basePath(nextIdx) : `#/practice/${list[nextIdx].originalNumber}`);
-    if (ctx?.review && delta === 1 && correct === true) {
+    if (ctx?.review && forward && correct === true) {
       history.replaceState({ review: {
         kind: ctx.review, id: question.id, next: list[nextIdx].id,
         at: state().practice.records[question.id].lastPracticedAt,
@@ -464,8 +459,10 @@ export function renderPracticeList(
         const record = reloadState().practice.records[target.id];
         const wrong = ctx.review === "wrong";
         const active = wrong ? activeWrongIds() : flaggedQuestionIds();
-        if (!record?.lastCorrect || record.lastPracticedAt !== at || active[idx] !== question.id ||
-            active[last ? idx : idx - 1] !== target.id) {
+        const order = state().practice.reviews?.[ctx.review]?.order;
+        const removed = list.indexOf(target);
+        if (!record?.lastCorrect || record.lastPracticedAt !== at || !active.includes(target.id) ||
+            !active.includes(question.id) || order?.[idx] !== question.id || order[removed] !== target.id) {
           action.textContent = "记录已变动，请返回列表重新进入。";
           return;
         }
@@ -473,8 +470,9 @@ export function renderPracticeList(
         else removeFlag(target.id);
         if (last) return go(ctx.backHref);
         // Keep the current question and its unsubmitted selection on screen.
-        list.splice(idx - 1, 1);
-        idx--;
+        list.splice(removed, 1);
+        answered?.delete(target.id);
+        if (removed < idx) idx--;
         total--;
         history.replaceState(null, "", ctx.basePath(idx));
         action.textContent = wrong ? "已移至「曾经错过」" : "已移至「曾经不懂」";
@@ -488,8 +486,8 @@ export function renderPracticeList(
   }
 
   function renderNav(): void {
-    const pending = ctx?.recall && idx === total - 1
-      ? list.findIndex((q, i) => i !== idx && !ctx.recall!.has(q.id)) : -1;
+    const pending = answered && idx === total - 1
+      ? list.findIndex((q, i) => i !== idx && !answered.has(q.id)) : -1;
     navEl.replaceChildren(
       el("button", { class: "nav-btn", onClick: () => step(-1), disabled: idx <= 0 }, ["← 上一题"]),
       el("span", { class: "nav-pos" }, [`${idx + 1} / ${total}`]),
@@ -513,7 +511,7 @@ export function renderPracticeList(
   const position = el("span", { class: "q-no" }, [`第 ${idx + 1} / ${total} 题`]);
   const fill = el("div", { class: "bar-fill", style: `width:${pct(idx + 1, total)}%` });
   const marker = history.state?.review;
-  const prior = list[idx - 1];
+  const prior = marker && list.find(q => q.id === marker.id);
   const record = prior && state().practice.records[prior.id];
   const previousAction = ctx?.review && marker?.kind === ctx.review && prior && marker.id === prior.id &&
     marker.next === question.id && record?.lastCorrect && record.lastPracticedAt === marker.at

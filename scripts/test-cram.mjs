@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 // Bundle the same TS modules as the app, including Vite's base URL substitution.
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/store"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, recallRound, recallNote, openRecall, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
+    contents: 'export * from "./src/store"; export * from "./src/review"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, recallRound, recallNote, openRecall, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
     resolveDir: process.cwd(),
   },
   bundle: true, format: "esm", write: false,
@@ -445,6 +445,44 @@ test("recall shuffles the same 45 questions once per round, including when a see
   assert.deepEqual(app.recallRound([], 1).deck, []);
   assert.deepEqual(app.recallRound([pool[0]], 1, pool[0].id).deck, [pool[0]]);
 });
+
+for (const kind of ["wrong", "flag"]) {
+  test(`${kind} review keeps its place across backup, removal, restoration and new entries`, () => {
+    app.switchBank(bank.meta.bankId, bank.meta.version);
+    const [a, b, c, d] = bank.questions.slice(0, 4).map(q => q.id);
+    const active = kind === "wrong" ? app.activeWrongIds : app.flaggedQuestionIds;
+    const add = kind === "wrong" ? id => app.recordPracticeAnswer(id, ["X"], false) : app.toggleFlag;
+    for (const id of [a, b, c]) add(id);
+    const old = app.exportBackup();
+    app.clearLearningData();
+    assert.equal(app.importBackup(old).ok, true);
+    const { round } = app.openReview(kind, active(), 1);
+    round.answered.push(a, b);
+    const backup = app.exportBackup();
+    app.clearLearningData();
+    assert.equal(app.importBackup(backup).ok, true);
+    assert.equal(app.openReview(kind, active()).round.cursor, c);
+    if (kind === "wrong") app.archiveWrong(a);
+    else app.removeFlag(a);
+    add(d);
+    const resumed = app.openReview(kind, active()).round;
+    assert.deepEqual(resumed.order, [b, c, d]);
+    assert.deepEqual(resumed.answered, [b]);
+    assert.equal(resumed.cursor, c);
+    if (kind === "wrong") app.unarchiveWrong(a);
+    else app.unarchiveFlagged(a);
+    const restored = app.openReview(kind, active()).round;
+    assert.deepEqual(restored.order, [b, c, d, a]);
+    assert.deepEqual(restored.answered, [b]);
+    restored.answered.push(c, d, a);
+    assert.deepEqual(app.openReview(kind, active(), 3).round.order, restored.order);
+    const next = app.openReview(kind, active()).round;
+    assert.notEqual(next.cursor, b);
+    assert.deepEqual(next.answered, []);
+    assert.deepEqual(new Set(next.order), new Set(active()));
+    assert.equal(app.openReview(kind, active()).round.cursor, next.cursor);
+  });
+}
 
 test("recall resumes across backups, skips repeats and only reshuffles after all submissions", () => {
   app.switchBank(bank.meta.bankId, bank.meta.version);

@@ -1,3 +1,4 @@
+import { reviewLabel } from "../review";
 import { byId } from "../bank";
 import { flaggedQuestionIds, archivedFlaggedIds, removeFlag, unarchiveFlagged } from "../store";
 import { el, go, richStem, studyBlock } from "../ui";
@@ -55,9 +56,10 @@ export function renderFlagged(ctx: RouteCtx): void {
       list.length === 0
         ? el("div", { class: "empty" }, ["还没有标记不懂的题目。"])
         : el("div", {}, [
-            el("button", { class: "primary-btn", onClick: () => go("#/drill/flag/0") }, [
+            el("button", { class: "primary-btn", onClick: () => go("#/drill/flag") }, [
               `标记不懂回测（${list.length} 题）`,
             ]),
+            el("p", { class: "muted small" }, [reviewLabel("flag", list.map(q => q.id))]),
             ...items,
           ]),
       el("h2", {}, ["曾经不懂"]),

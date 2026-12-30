@@ -21,14 +21,24 @@ export function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/** Render explicit indices with baseline digits so mobile fonts need no special glyphs. */
+export function formatScripts(raw: string): string {
+  const plain = (chars: string) => chars.normalize("NFKC").replace(/−/g, "-");
+  return escapeHtml(raw)
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g, chars => `<sup>${plain(chars)}</sup>`)
+    .replace(/[₀-₉₊₋]+/g, chars => `<sub>${plain(chars)}</sub>`)
+    .replace(/(×\s*)10(?:\^([+−-]?\d+)|([+−-]\d+))/g,
+      (_, prefix, caret, signed) => `${prefix}10<sup>${plain(caret ?? signed)}</sup>`)
+    // Flattened positive powers in the Word export. Leave e.g. × 100 and × 107.87 alone.
+    .replace(/(\d+\.\d+ × )10(19|2[2-5]|[3-6])(?!\d|\.\d)/g, (_, prefix, exp) => `${prefix}10<sup>${exp}</sup>`)
+    .replace(/10<sup>([+-]?\d+)<\/sup>/g, '<span class="power">10<sup>$1</sup></span>');
+}
+
 export function formatChem(raw: string): string {
-  // The original export flattened the exponents in question 249's numeric choices.
-  if (raw === "2.40 × 1024") return "2.40 × 10<sup>24</sup>";
-  if (raw === "3.82 × 1023") return "3.82 × 10<sup>23</sup>";
-  let s = escapeHtml(raw);
+  let s = formatScripts(raw);
 
   // In these ions the final digit counts atoms. Only the sign is the charge.
-  s = s.replace(/\b(NH4|NH3CH3|CH3NH3)\+/g, "$1⁺").replace(/\bHCO3[-−](?![A-Za-z])/g, "HCO3⁻");
+  s = s.replace(/\b(NH4|NH3CH3|CH3NH3)\+/g, "$1<sup>+</sup>").replace(/\bHCO3[-−](?![A-Za-z])/g, "HCO3<sup>-</sup>");
 
   // Superscript charges: optional digits then a single +/- attached to a letter
   // or closing paren, and NOT followed by another letter (so "X-ray" survives).

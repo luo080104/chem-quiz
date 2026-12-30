@@ -1,4 +1,4 @@
-import { escapeHtml, formatChem } from "./render";
+import { escapeHtml, formatChem, formatScripts } from "./render";
 import type { Option } from "./types";
 
 type Child = Node | string | null | undefined | false;
@@ -32,6 +32,10 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 /** Render chemistry-aware text (returns a span with safe innerHTML). */
 export function rich(text: string, className?: string): HTMLSpanElement {
   return el("span", { class: className ?? "", html: formatChem(text ?? "") });
+}
+
+export function scriptText(text: string): HTMLElement {
+  return el("span", { html: formatScripts(text) });
 }
 
 export function richBlock(text: string, className?: string): HTMLElement {
@@ -120,11 +124,11 @@ export function studyBlock(q: {
   if (!zh && Object.keys(optsZh).length === 0 && glossary.length === 0) return null;
 
   const body = el("div", { class: "study-body" });
-  if (zh) body.append(el("div", { class: "zh-stem" }, [el("span", { class: "muted" }, ["题干翻译："]), zh]));
+  if (zh) body.append(el("div", { class: "zh-stem" }, [el("span", { class: "muted" }, ["题干翻译："]), scriptText(zh)]));
   const optEntries = Object.entries(optsZh);
   if (optEntries.length) {
     body.append(
-      el("ul", { class: "zh-options" }, optEntries.map(([k, v]) => el("li", {}, [`${k}. ${v}`])))
+      el("ul", { class: "zh-options" }, optEntries.map(([k, v]) => el("li", {}, [`${k}. `, scriptText(v)])))
     );
   }
   if (glossary.length) {

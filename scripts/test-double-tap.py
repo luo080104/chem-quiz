@@ -403,7 +403,7 @@ class DoubleTap(unittest.TestCase):
         double("A")
         p.wait_for_timeout(1000)
         self.question(1)
-        expect(p.locator(".mnemonic")).to_contain_text("d⁸")
+        expect(p.locator(".mnemonic sup").last).to_have_text("8")
         expect(p.locator(".answer-line .ans")).to_have_text("D")
         expect(p.locator(".result .explain")).to_be_visible()
         double("A")
@@ -427,6 +427,31 @@ class DoubleTap(unittest.TestCase):
         self.question(45)
         expect(p.locator(".mnemonic,.explain")).to_have_count(0)
 
+    def test_recall_405_exponent(self):
+        p = self.p
+        p.goto(BASE + "#/drill/quick/0")
+        p.locator(".recall-jump summary").tap()
+        p.get_by_role("button", name="405", exact=True).tap()
+        expect(p.locator(".badge.neutral")).to_have_text("原题 #405")
+        power = p.locator(".stem .power")
+        expect(power.locator("sup")).to_have_text("-4")
+        expect(p.locator(".option sup")).to_have_text(["-5", "-3", "-3", "-3"])
+        expect(p.locator(".mnemonic,.answer-line,.explain")).to_have_count(0)
+        for width in [320, 360, 390, 412]:
+            p.set_viewport_size({"width": width, "height": 810})
+            self.assertTrue(power.evaluate("""el => {
+                const rect = el.getBoundingClientRect(), exp = el.querySelector('sup').getBoundingClientRect();
+                return el.getClientRects().length === 1 && exp.width > 0 && exp.height > 0 &&
+                       exp.right <= innerWidth && exp.bottom < rect.bottom && rect.left >= 0;
+            }"""))
+        self.double_tap(p.locator(".option[data-key=E]"))
+        expect(p.locator(".result.bad .answer-line .ans")).to_have_text("D")
+        expect(p.locator(".explain .power sup")).to_have_text(["-4", "-3"])
+        expect(p.locator(".zh-stem .power sup")).to_have_text("-4")
+        expect(p.locator(".mnemonic .power sup")).to_have_text("-3")
+        p.wait_for_timeout(650)
+        expect(p.locator(".badge.neutral")).to_have_text("原题 #405")
+
     def test_recall_249(self):
         p = self.p
         p.goto(BASE + "#/drill/quick/17/66776")
@@ -438,7 +463,7 @@ class DoubleTap(unittest.TestCase):
         p.wait_for_timeout(1000)
         self.question(18)
         expect(p.locator(".answer-line .ans")).to_have_text("A")
-        expect(p.locator(".mnemonic")).to_contain_text("2.40 × 10²⁴")
+        expect(p.locator(".mnemonic .power sup")).to_have_text("24")
         p.get_by_text("重做本题", exact=True).tap()
         expect(p.locator(".mnemonic,.answer-line")).to_have_count(0)
         self.double_tap(p.locator(".option[data-key=A]"))

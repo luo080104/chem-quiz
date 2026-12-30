@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 // Bundle the same TS modules as the app, including Vite's base URL substitution.
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/store"; export { studyProgress } from "./src/progress"; export { drawExam } from "./src/examDraw"; export * from "./src/review"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, recallRound, recallNote, openRecall, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
+    contents: 'export * from "./src/store"; export { studyProgress } from "./src/progress"; export { drawExam } from "./src/examDraw"; export * from "./src/review"; export * from "./src/answerCorrections"; export { formatChem, formatScripts } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, recallRound, recallNote, openRecall, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
     resolveDir: process.cwd(),
   },
   bundle: true, format: "esm", write: false,
@@ -105,8 +105,8 @@ test("305: separate verified scores in both directions, no double correction or 
 });
 
 test("conjugate acid formulas distinguish atom counts from ionic charges", () => {
-  assert.equal(app.formatChem("NH3CH3+"), "NH<sub>3</sub>CH<sub>3</sub>⁺");
-  assert.equal(app.formatChem("NH4+ and HCO3-"), "NH<sub>4</sub>⁺ and HCO<sub>3</sub>⁻");
+  assert.equal(app.formatChem("NH3CH3+"), "NH<sub>3</sub>CH<sub>3</sub><sup>+</sup>");
+  assert.equal(app.formatChem("NH4+ and HCO3-"), "NH<sub>4</sub><sup>+</sup> and HCO<sub>3</sub><sup>-</sup>");
   assert.equal(app.formatChem("Ca2+"), "Ca<sup>2+</sup>");
 });
 
@@ -121,6 +121,29 @@ test("402 keeps the five original options and marks the closest pH without regra
   assert.match(q.stem, /最接近/);
   assert.ok(q.explanation.includes(pH.toFixed(2)));
   assert.ok(!app.corrections.some(c => c.id === q.id));
+});
+
+test("mobile exponents use baseline digits and never drop a sign or power", () => {
+  const q = acids.find(q => q.originalNumber === 405);
+  const power = '<span class="power">10<sup>-4</sup></span>';
+  for (const text of [q.stem, q.stemZh, q.explanation, "4.4 × 10-4", "4.4 × 10^-4"]) {
+    assert.ok(app.formatChem(text).includes(power));
+  }
+  assert.match(app.formatScripts("10⁻³¹"), /10<sup>-31<\/sup>/);
+  assert.equal(app.formatChem("CO₃²⁻"), "CO<sub>3</sub><sup>2-</sup>");
+  assert.equal(app.formatScripts("<img>"), "&lt;img&gt;");
+  for (const literal of ["2×107.87", "9.0 ÷ 101 × 100", "1.2 × 100", "1.2 × 104.5", "0.050 M"]) {
+    assert.equal(app.formatChem(literal), literal);
+  }
+  for (const q of bank.questions) {
+    const texts = [q.stem, q.stemZh, ...q.options.map(o => o.text), ...Object.values(q.optionsZh ?? {}),
+      q.explanation, app.recallNote(q.originalNumber)?.text];
+    for (const text of texts.filter(Boolean)) {
+      const html = app.formatChem(text);
+      assert.doesNotMatch(html, /[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺₀-₉]/, `#${q.originalNumber} ${text}`);
+      assert.doesNotMatch(html, /×\s*10(?:\^|[−-]\d)/, `#${q.originalNumber} ${text}`);
+    }
+  }
 });
 
 test("405 uses the positive equilibrium root rather than the small-x estimate", () => {
@@ -385,8 +408,8 @@ test("the recall list includes the original notes and the added question exactly
 test("249 uses the original bank question, answer and both scientific exponents", () => {
   const q = app.recallDeck(bank.questions).find(q => q.originalNumber === 249);
   assert.deepEqual(q.answer, ["A"]);
-  assert.equal(app.formatChem(q.options[0].text), "2.40 × 10<sup>24</sup>");
-  assert.equal(app.formatChem(q.options[3].text), "3.82 × 10<sup>23</sup>");
+  assert.equal(app.formatChem(q.options[0].text), '2.40 × <span class="power">10<sup>24</sup></span>');
+  assert.equal(app.formatChem(q.options[3].text), '3.82 × <span class="power">10<sup>23</sup></span>');
   assert.match(app.recallNote(249).text, /2\.40 × 10²⁴/);
   assert.ok(!app.newDeck(bank.questions).all.includes(q));
 });

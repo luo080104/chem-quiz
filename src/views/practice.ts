@@ -19,6 +19,7 @@ import {
   go,
   rich,
   richBlock,
+  scriptText,
   richStem,
   createOptionTaps,
   optionContent,
@@ -378,7 +379,7 @@ export function renderPracticeList(
     }
     if (note) {
       resultBox.append(el("div", { class: "mnemonic" }, [
-        el("strong", {}, [`笔记 ${note.number} · 口诀`]), note.text,
+        el("strong", {}, [`笔记 ${note.number} · 口诀`]), scriptText(note.text),
       ]));
     }
     if (answered?.size === total) {

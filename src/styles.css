@@ -531,9 +531,14 @@ h2 {
 }
 
 /* chemistry */
+.power {
+  display: inline-block;
+  white-space: nowrap;
+}
 sub,
 sup {
-  font-size: 0.72em;
+  white-space: nowrap;
+  font-size: 0.75em;
 }
 sup {
   vertical-align: super;

@@ -1,8 +1,9 @@
+import { drawExam } from "../examDraw";
 import { earnsPoint, isSelfAssessed, selfCount, setSelfAssessed } from "../examScoring";
 import { getBank, byId, scorableQuestions } from "../bank";
 import { correctedScore } from "../answerCorrections";
 import { oldQuestions, legacyRound } from "../legacy";
-import { state, persist, uid, sampleIds, nowMs, reloadState, examMode, type ExamRecord } from "../store";
+import { state, persist, uid, nowMs, reloadState, examMode, type ExamRecord } from "../store";
 import { el, go, rich, richBlock, richStem, createOptionTaps, optionContent, studyBlock, fmtDuration, fmtDateTime } from "../ui";
 import { statusLabel, type Question } from "../types";
 import type { RouteCtx, } from "../main";
@@ -88,12 +89,10 @@ function startExam(app: HTMLElement, mode: "legacy" | "current"): void {
     return;
   }
   const pool = examPool(mode).map((q) => q.id);
-  const seed = (Math.random() * 2 ** 31) >>> 0;
-  const ids = sampleIds(pool, 100, seed);
+  const ids = drawExam(pool, 100);
   const bank = getBank();
   const rec: ExamRecord = {
     id: uid("exam"),
-    seed,
     bankVersion: bank.meta.version,
     bankId: bank.meta.bankId,
     mode,
@@ -307,7 +306,7 @@ function renderExamRunning(app: HTMLElement, exam: ExamRecord): void {
       navEl,
       el("button", { class: "primary-btn submit-exam", onClick: submit }, ["交卷"]),
       el("div", { class: "muted small" }, [
-        `本卷题库版本 v${exam.bankVersion} · 种子 ${exam.seed} · 开考 ${fmtDateTime(exam.startedAt)}`,
+        `本卷题库版本 v${exam.bankVersion}${exam.seed == null ? "" : ` · 种子 ${exam.seed}`} · 开考 ${fmtDateTime(exam.startedAt)}`,
       ]),
       cardOverlay,
     ])
@@ -387,7 +386,7 @@ export function renderExamResult({ app, parts }: RouteCtx): void {
           `校正分 ${adjusted} / ${exam.total}（按更正后的答案计算）`,
         ]) : null,
         el("div", { class: "muted" }, [`用时 ${fmtDuration(exam.elapsedMs)} · ${fmtDateTime(exam.submittedAt)}`]),
-        el("div", { class: "muted small" }, [`题库版本 v${exam.bankVersion} · 种子 ${exam.seed}`]),
+        el("div", { class: "muted small" }, [`题库版本 v${exam.bankVersion}${exam.seed == null ? "" : ` · 种子 ${exam.seed}`}`]),
       ]),
       bankChanged
         ? el("div", { class: "banner warn" }, [

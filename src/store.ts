@@ -33,7 +33,7 @@ export interface WrongbookEntry {
 
 export interface ExamRecord {
   id: string;
-  seed: number;
+  seed?: number; // Older papers also stored their shuffle seed.
   bankVersion: number;
   gradedVersion?: number; // A saved draft can be submitted after an answer-key update.
   bankId: string;
@@ -199,7 +199,7 @@ export function uid(prefix = "id"): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** Deterministic PRNG (mulberry32) so a saved seed reproduces the same paper. */
+/** Seeded shuffle for reproducible practice rounds. */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return function () {

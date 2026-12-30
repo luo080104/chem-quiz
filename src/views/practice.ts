@@ -131,7 +131,7 @@ export function renderKnown({ app }: RouteCtx): void {
   const { all, known, pending } = newDeck(getBank().questions, practice.newKnown);
   app.replaceChildren(header("已会题目"), el("div", { class: "page" }, [
     el("h2", {}, [`已会 ${known.length} / ${all.length}`]),
-    el("p", { class: "muted" }, ["点原题号可撤销已会，并回到该题。标记只影响新题开刷，不改变正确率和模拟抽题。"]),
+    el("p", { class: "muted" }, ["点原题号可撤销已会，并回到该题。已会题计入刷题进度，不改变练习正确率和模拟抽题。"]),
     el("div", { class: "card-grid" }, known.map(q => el("button", {
       class: "cell answered", onClick: () => {
         practice.newKnown = known.filter(k => k !== q).map(k => k.id);
@@ -587,7 +587,7 @@ export function renderPracticeList(
       ctx?.extra ? null : el("div", { class: "muted small" }, [
         ctx?.review ? "答对后可选择移除，历史记录保留。" : ctx
           ? "回测中的每题都可提交、看解析、并可“标记不懂”。"
-          : `上次练习：${fmtDateTime(state().practice.updatedAt)}（进度按已提交的不同题数计算）`,
+          : `上次练习：${fmtDateTime(state().practice.updatedAt)}（进度包含已会题，同一题只计一次）`,
       ]),
     ])
   );

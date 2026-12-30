@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 // Bundle the same TS modules as the app, including Vite's base URL substitution.
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/store"; export { drawExam } from "./src/examDraw"; export * from "./src/review"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, recallRound, recallNote, openRecall, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
+    contents: 'export * from "./src/store"; export { studyProgress } from "./src/progress"; export { drawExam } from "./src/examDraw"; export * from "./src/review"; export * from "./src/answerCorrections"; export { formatChem } from "./src/render"; export * from "./src/examScoring"; export { recallDeck, recallRound, recallNote, openRecall, newDeck } from "./src/recall"; export { legacyRound } from "./src/legacy"; export { buildCram } from "./src/cram"; export { loadBank } from "./src/bank";',
     resolveDir: process.cwd(),
   },
   bundle: true, format: "esm", write: false,
@@ -528,6 +528,34 @@ test("known skips persist separately from attempts and leave recall and exam poo
   assert.equal(app.newDeck(bank.questions).pending.length, 250);
   assert.ok(app.recallDeck(bank.questions).includes(q));
   assert.equal(bank.questions.filter(q => q.answer.length && q.reviewStatus === "approved").length, 500);
+});
+
+test("progress counts known IDs once without manufacturing attempts or changing exam results", () => {
+  app.switchBank(bank.meta.bankId, bank.meta.version);
+  const [a, b, c, d, e, f] = bank.questions.slice(250, 256).map(q => q.id);
+  app.recordPracticeAnswer(a, ["X"], false);
+  const s = app.state();
+  const oldBackup = app.exportBackup();
+  s.practice.newKnown = [a, b, b, "missing"];
+  const exam = {
+    mode: "current", bankId: bank.meta.bankId, bankVersion: bank.meta.version,
+    submittedAt: 1, questionIds: [a, b, c], selfAssessed: [a, b, c, d], answers: {}, correctCount: 3,
+  };
+  s.exams.push(exam, { ...exam, bankId: "chem-other", questionIds: [d] },
+    { ...exam, mode: "legacy", questionIds: [e], selfAssessed: [e] },
+    { ...exam, submittedAt: null, questionIds: [f], selfAssessed: [f] });
+  const before = structuredClone(s);
+  assert.deepEqual(app.studyProgress(bank), { completed: new Set([a,b,c]), practiced: 1, knownOnly: 2 });
+  assert.deepEqual(s, before);
+  const backup = app.exportBackup();
+  app.clearLearningData();
+  assert.equal(app.importBackup(backup).ok, true);
+  assert.equal(app.studyProgress(bank).completed.size, 3);
+  assert.deepEqual(app.practicedQuestionIds(), [a]);
+  assert.deepEqual(app.activeWrongIds(), [a]);
+  assert.equal(app.state().exams[0].correctCount, 3);
+  assert.equal(app.importBackup(oldBackup).ok, true);
+  assert.equal(app.studyProgress(bank).completed.size, 1);
 });
 
 test("self-assessed points survive backups, are reversible and never enter simulated mistakes", () => {

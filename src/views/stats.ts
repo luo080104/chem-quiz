@@ -1,7 +1,8 @@
+import { studyProgress } from "../progress";
 import { selfCount } from "../examScoring";
 import { getBank } from "../bank";
 import { correctedScore } from "../answerCorrections";
-import { state, practicedQuestionIds, activeWrongIds, examMode } from "../store";
+import { state, activeWrongIds, examMode } from "../store";
 import { el, fmtDuration, fmtDateTime } from "../ui";
 import type { RouteCtx } from "../main";
 
@@ -15,7 +16,7 @@ function header(title: string): HTMLElement {
 export function renderStats({ app }: RouteCtx): void {
   const bank = getBank();
   const total = bank.questions.length;
-  const practiced = practicedQuestionIds().length;
+  const { completed } = studyProgress(bank);
   const wrong = activeWrongIds().length;
   const exams = state()
     .exams.filter((e) => e.submittedAt)
@@ -77,9 +78,9 @@ export function renderStats({ app }: RouteCtx): void {
     el("div", { class: "page" }, [
       el("div", { class: "cards" }, [
         el("div", { class: "card" }, [
-          el("div", { class: "card-label" }, ["顺序进度"]),
-          el("div", { class: "card-value" }, [`${practiced}/${total}`]),
-          el("div", { class: "card-hint muted small" }, ["至少提交过一次的不同题数"]),
+          el("div", { class: "card-label" }, ["刷题进度"]),
+          el("div", { class: "card-value" }, [`${completed.size}/${total}`]),
+          el("div", { class: "card-hint muted small" }, ["已练和已会题目合并去重"]),
         ]),
         el("div", { class: "card" }, [
           el("div", { class: "card-label" }, ["正确率"]),

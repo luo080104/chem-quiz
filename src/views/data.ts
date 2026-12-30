@@ -1,3 +1,4 @@
+import { studyProgress } from "../progress";
 import {
   state,
   exportBackup,
@@ -53,7 +54,7 @@ export function renderData({ app }: RouteCtx): void {
   }
 
   const s = state();
-  const practiced = Object.values(s.practice.records).filter((r) => r.attempts > 0).length;
+  const { completed } = studyProgress();
 
   app.replaceChildren(
     header("学习记录备份"),
@@ -64,8 +65,8 @@ export function renderData({ app }: RouteCtx): void {
       ]),
       el("div", { class: "cards" }, [
         el("div", { class: "card" }, [
-          el("div", { class: "card-label" }, ["已记录题目"]),
-          el("div", { class: "card-value" }, [String(practiced)]),
+          el("div", { class: "card-label" }, ["已练或已会"]),
+          el("div", { class: "card-value" }, [String(completed.size)]),
         ]),
         el("div", { class: "card" }, [
           el("div", { class: "card-label" }, ["模拟记录"]),

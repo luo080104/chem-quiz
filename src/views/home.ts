@@ -1,9 +1,10 @@
+import { studyProgress } from "../progress";
 import { selfCount } from "../examScoring";
 import { recallDeck, recallAnswered } from "../recall";
 import { getBank } from "../bank";
 import { correctedScore } from "../answerCorrections";
-import { state, practicedQuestionIds, activeWrongIds, flaggedQuestionIds, examMode } from "../store";
-import { el, go, pct, fmtDuration, fmtDateTime } from "../ui";
+import { state, activeWrongIds, flaggedQuestionIds, examMode } from "../store";
+import { el, go, fmtDuration, fmtDateTime } from "../ui";
 import { APP_VERSION } from "../version";
 import { getTheme, toggleTheme } from "../theme";
 import { getSfxVolume, setSfxVolume, getMusicVolume, setMusicVolume } from "../audio";
@@ -14,7 +15,7 @@ import type { RouteCtx } from "../main";
 export function renderHome({ app }: RouteCtx): void {
   const bank = getBank();
   const total = bank.questions.length;
-  const practiced = practicedQuestionIds().length;
+  const { completed, practiced, knownOnly } = studyProgress(bank);
   const wrong = activeWrongIds().length;
   const exams = state()
     .exams.filter((e) => e.submittedAt)
@@ -53,17 +54,26 @@ export function renderHome({ app }: RouteCtx): void {
     : answered ? `本轮已答 ${answered} / ${deck.length} · 继续练习` : `${deck.length} 道原题 · 自动保存进度`;
   const examTitle = total >= 250 && sampleSize >= 100 ? "仿真模拟 100 题" : `仿真模拟（${sampleSize} 题）`;
 
-  const practicedSet = new Set(practicedQuestionIds());
+  const remaining = bank.questions.filter(q => !completed.has(q.id));
+  const grid = el("div", { class: "card-grid" });
+  const missing = el("details", { class: "recall-jump small" }, [
+    el("summary", {}, [`查看剩余 ${remaining.length} 题`]), grid,
+  ]);
+  missing.addEventListener("toggle", () => {
+    grid.replaceChildren(...remaining.map(q => el("button", {
+      class: "cell", onClick: () => go(`#/practice/${q.originalNumber}`),
+    }, [String(q.originalNumber)])));
+  }, { once: true });
   const chapterLabels = [...new Set(bank.questions.map((q) => q.label))].filter(Boolean) as string[];
   const chapterRows = chapterLabels.map((lbl) => {
     const qs = bank.questions.filter((q) => q.label === lbl);
-    const done = qs.filter((q) => practicedSet.has(q.id)).length;
+    const done = qs.filter((q) => completed.has(q.id)).length;
     return el("div", { class: "progress-wrap" }, [
       el("div", { class: "progress-head" }, [
         el("span", {}, [String(lbl).replace("chapter", "Chapter ")]),
         el("span", { class: "strong" }, [`${done} / ${qs.length}`]),
       ]),
-      el("div", { class: "bar" }, [el("div", { class: "bar-fill", style: `width:${pct(done, qs.length)}%` })]),
+      el("div", { class: "bar" }, [el("div", { class: "bar-fill", style: `width:${100 * done / qs.length}%` })]),
     ]);
   });
 
@@ -76,14 +86,15 @@ export function renderHome({ app }: RouteCtx): void {
   const progressBlock = el("div", { class: "progress-wrap" }, [
     el("div", { class: "progress-head" }, [
       el("span", {}, [`已刷题数`]),
-      el("span", { class: "strong" }, [`${practiced} / ${total}`]),
+      el("span", { class: "strong" }, [`${completed.size} / ${total}`]),
     ]),
     el("div", { class: "bar" }, [
-      el("div", { class: "bar-fill", style: `width:${pct(practiced, total)}%` }),
+      el("div", { class: "bar-fill", style: `width:${total ? 100 * completed.size / total : 0}%` }),
     ]),
     el("div", { class: "muted small" }, [
-      `进度按“至少提交过一次的不同题目数”统计，不按点击到第几题。`,
+      knownOnly ? `已练 ${practiced} 题 · 另计已会 ${knownOnly} 题` : "练习已提交或标记已会的题，每题只计一次。",
     ]),
+    remaining.length ? missing : null,
   ]);
 
   const statCards = el("div", { class: "cards" }, [

@@ -315,6 +315,50 @@ class DoubleTap(unittest.TestCase):
         self.assertIsNone(saved["submittedAt"])
         self.assertEqual(len(saved["answers"]), 2)
 
+    def test_known_progress(self):
+        p = self.p
+        p.goto(BASE + "#/practice/1")
+        self.question(1)
+        self.double_tap(p.locator(".option[data-key=B]"))
+        self.question(2)
+        data = self.state()
+        template = next(iter(data["practice"]["records"].values()))
+        qs = p.evaluate("async () => (await (await fetch('questions/chem-bank.json')).json()).questions")
+        missing = {251, 252, 253, 254, 351, 352, 353, 354, 355, 356, 500}
+        data["practice"]["records"] = {
+            q["id"]: dict(template, questionId=q["id"], lastAnswer=q["answer"])
+            for q in qs if q["originalNumber"] not in missing
+        }
+        def load():
+            p.evaluate("([k,v])=>localStorage.setItem(k, JSON.stringify(v))", [KEY, data])
+            p.goto(BASE + "#/")
+            p.reload()
+            p.locator(".foot").wait_for()
+
+        counts = p.locator(".progress-head .strong")
+        load()
+        expect(counts).to_have_text(["489 / 500", "100 / 100", "100 / 100", "50 / 50",
+                                     "96 / 100", "94 / 100", "49 / 50"])
+        data["practice"]["newKnown"] = [qs[n-1]["id"] for n in sorted(missing)]
+        load()
+        expect(counts).to_have_text(["500 / 500", "100 / 100", "100 / 100", "50 / 50",
+                                     "100 / 100", "100 / 100", "50 / 50"])
+        expect(p.locator(".progress-wrap").first).to_contain_text("已会 11 题")
+        self.assertEqual(p.locator(".progress-wrap .bar-fill").evaluate_all(
+            "bars => bars.map(b=>b.style.width)"), ["100%"] * 7)
+        self.assertEqual(self.state()["practice"], data["practice"])
+        p.goto(BASE + "#/stats")
+        expect(p.locator(".card-value").first).to_have_text("500/500")
+        expect(p.locator(".cards")).to_contain_text("答对 489/489 次")
+        p.goto(BASE + "#/data")
+        expect(p.locator(".card-value").first).to_have_text("500")
+        data["practice"]["newKnown"].pop()
+        load()
+        expect(counts.first).to_have_text("499 / 500")
+        p.get_by_text("查看剩余 1 题", exact=True).tap()
+        p.locator(".progress-wrap .cell").tap()
+        self.question(500)
+
     def test_known_and_recall(self):
         p = self.p
         p.goto(BASE + "#/drill/new/7")
